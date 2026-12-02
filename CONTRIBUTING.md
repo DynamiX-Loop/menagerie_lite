@@ -13,7 +13,7 @@ make install
 make all
 ```
 
-`make check` checks family layout and maintained XML style. `make test` loads all
+`make check` checks family layout, maintained XML style, and `lumo/lumo_mjlab.xml` derivation parity. `make test` loads all
 five active native model/scene pairs across three families (`lumo`, `unitree_g1`,
 `realsense_d435i`), steps each for 0.1 seconds with deterministic controls, checks
 existing keyframe reset, verifies `lumo/lumo_mjlab.xml` derivation parity from

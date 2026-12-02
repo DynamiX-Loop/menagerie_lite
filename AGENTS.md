@@ -73,7 +73,8 @@ make all
 - `build-lumo-mjlab.py --check` enforces zero drift between `lumo/lumo.xml` and
   derived `lumo/lumo_mjlab.xml`.
 - `make all` runs `make check` (`test/model_dir_test.py`: layout, relative paths,
-  and maintained XML formatting, including `lumo_mjlab.xml`) and `make test`
+  and maintained XML formatting, including `lumo_mjlab.xml`, plus
+  `scripts/build-lumo-mjlab.py --check`) and `make test`
   (`test/model_test.py`: loading, 0.1 s Halton stepping, standalone copyability,
   `mj_fullM` / body / geom parity, arm symmetry, and upstream hash verification).
 

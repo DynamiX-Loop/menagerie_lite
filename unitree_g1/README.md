@@ -49,7 +49,8 @@ not establish controller stability or hardware readiness.
 
 The existing model and scene are preserved unchanged. Source revision is
 `a6df301d312dc58ac40a4d994f4f1064728d854c`, file
-`protomotions/data/assets/mjcf/g1_bm_box_feet.xml`; see the
+`protomotions/data/assets/mjcf/g1_bm_box_feet.xml`; see
+[provenance/protomotions.json](provenance/protomotions.json) and the
 [retained MJCF notes](mjcf/README.md). The robot has 24 active collision geoms: 18
 capsules, four spheres (including three tiny source marker spheres), and two
 foot boxes. Each foot box has half-size `0.093 0.0365 0.02` m at local position
@@ -73,8 +74,8 @@ remain source evidence. Archived relative XML paths are not runnable entry
 points. Neither supported model claims a matching URDF.
 
 [Review and verification](../docs/g1-variant-review.md) records the upstream
-comparison, preservation checks and test results. Workbench/URDF parity and
-MJX execution remain deferred. No controller training or hardware tests were run.
+comparison, preservation checks and test results. MJX execution remains deferred.
+No controller training or hardware tests were run.
 
 ## License
 

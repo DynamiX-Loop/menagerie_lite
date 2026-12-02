@@ -14,8 +14,7 @@ Lumo was previously cataloged as Astro P2. Migrate `astro_p2/astro_p2.xml` to
 `astro_p2/astro_p2_with_hands.xml` to `lumo/lumo_with_hands.xml`. The new
 `lumo/lumo.xml` is the position-actuated gallery default; the scene filenames
 remain the same under `lumo/`.
-The application variant ID changes from `astro_p2` to `lumo`. No compatibility
-alias is provided. Historical source records retain their original names and
+Historical source records retain their original names and
 paths. See [the identity decision](../docs/adr/0013-lumo-identity-and-archives.md).
 
 
@@ -165,7 +164,7 @@ directly, then run `scripts/build-lumo-mjlab.py` to regenerate `lumo_mjlab.xml`.
 [Final verification](../docs/astro-p2-collision-retirement.md) records
 approval preservation and retirement checks.
 
-Workbench, URDF compatibility and MJX runtime remain deferred.
+MJX runtime compatibility remains deferred.
 
 ## License
 
