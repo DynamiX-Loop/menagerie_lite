@@ -7,4 +7,4 @@ repos:
         entry: make check
         language: system
         pass_filenames: false
-        files: '(\.xml$|^catalog\.py$|^format_xml\.py$|^test/)'
+        files: '(\.xml$|^catalog\.py$|^format_xml\.py$|^test/|^scripts/)'

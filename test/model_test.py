@@ -170,6 +170,14 @@ class G1StandardTests(unittest.TestCase):
                 payload = (family / item["file"]).read_bytes()
                 self.assertEqual(hashlib.sha256(payload).hexdigest(), item["sha256"])
 
+    def test_protomotions_provenance_imports_are_preserved(self):
+        family = ROOT / "unitree_g1"
+        record = json.loads((family / "provenance/protomotions.json").read_text())
+        for item in record["retained_imports"]:
+            with self.subTest(path=item["file"]):
+                payload = (family / item["file"]).read_bytes()
+                self.assertEqual(hashlib.sha256(payload).hexdigest(), item["packaged_sha256"])
+
     def test_standard_contacts_controls_and_stand_pose(self):
         robot = mujoco.MjModel.from_xml_path(str(ROOT / "unitree_g1/g1.xml"))
         scene = mujoco.MjModel.from_xml_path(str(ROOT / "unitree_g1/scene.xml"))

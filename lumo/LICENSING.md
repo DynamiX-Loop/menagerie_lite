@@ -4,7 +4,7 @@
 
 The Lumo physical model, unactuated base, and Astro-origin meshes and descriptions
 are released under the [Apache License, Version 2.0](LICENSE). This covers the
-Astro body in `lumo_mjlab.xml`, attached by `lumo.xml` and shared with
+Astro body in `lumo.xml`, the derived `lumo_mjlab.xml`, and the shared body in
 `lumo_with_hands.xml`, the default
 model's original Astro hand material, and the corresponding Astro-origin
 source descriptions retained under `provenance/`.
@@ -15,7 +15,7 @@ remains Astro Apache-2.0 material. Retirement does not change its asset terms.
 
 ## Default position-servo configuration
 
-The `lumo.xml` actuation wrapper follows the position-servo layout and settings
+The `lumo.xml` position-servo configuration follows the layout and settings
 of standard MuJoCo Menagerie G1 at revision
 `370c43965323c0944b433b202aac5058b5f907a9`, with Lumo joint names and effort limits.
 The retained [Menagerie BSD-3-Clause notice](LICENSE.Menagerie) covers that

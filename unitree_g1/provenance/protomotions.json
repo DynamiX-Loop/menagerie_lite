@@ -1,0 +1,30 @@
+{
+  "upstream_repository": "https://github.com/NVlabs/ProtoMotions",
+  "revision": "a6df301d312dc58ac40a4d994f4f1064728d854c",
+  "license": "Apache-2.0; bundled Unitree meshes remain BSD-3-Clause",
+  "license_file": "LICENSE.ProtoMotions",
+  "notice_file": "NOTICE.ProtoMotions",
+  "model": {
+    "file": "unitree_g1_29dof_box_feet.xml",
+    "source_path": "protomotions/data/assets/mjcf/g1_bm_box_feet.xml",
+    "source_role": "kinematic model selected when ProtoMotions converts retargeted G1 CSV files",
+    "source_sha256": "ec0b539bb554e00f07732482e043ced07e25ebccff63c6f5a713a0d55df1bc16",
+    "packaged_sha256": "079dd0bbb5c8699148a6c37cbd4420b11ace1c40ed930cad0bc9b4515156fcb4",
+    "packaging_note": "Preexisting local import adds the missing torso IMU site and adapts mesh paths; native XML is formatted with family-local assets. Physical/control definitions are preserved."
+  },
+  "retained_imports": [
+    {
+      "file": "mjcf/unitree_g1_29dof_box_feet.xml",
+      "source_path": "protomotions/data/assets/mjcf/g1_bm_box_feet.xml",
+      "source_sha256": "ec0b539bb554e00f07732482e043ced07e25ebccff63c6f5a713a0d55df1bc16",
+      "packaged_sha256": "c3836712d77463ad1ca1786b51b94eac2c8f8089505893d1a09eee1647bf218d"
+    },
+    {
+      "file": "urdf/for_retargeting/g1.urdf",
+      "source_path": "protomotions/data/assets/urdf/for_retargeting/g1.urdf",
+      "source_sha256": "bd199a00d2bd38f17b47ecf896c3891605af658ebc76d8954b6c2060af071c8e",
+      "packaged_sha256": "f96fd282d73a4fed139268b75309726b4582fc71f94286c28f044e5389b89276",
+      "packaging_note": "Only vendor mesh paths were adapted to ../../meshes for the Menagerie workspace."
+    }
+  ]
+}

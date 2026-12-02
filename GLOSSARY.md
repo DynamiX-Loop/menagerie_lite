@@ -5,7 +5,7 @@ Terms for the robot collection, its descriptions, and simulation configurations.
 ## Language
 
 **Robot variant**:
-A named robot asset family whose supported descriptions are maintained together, such as `astro_p1`, `lumo`, or `unitree_g1`.
+A named robot or sensor asset family whose supported descriptions are maintained together, such as `lumo`, `unitree_g1`, or `realsense_d435i`.
 
 **Robot edition**:
 A named robot-description configuration within a variant, such as `30dof_primitive_collision`. An edition may provide URDF, MJCF, or both.
@@ -32,10 +32,4 @@ A maintained robot or scene description that is the authority for simulation and
 An original description or source material preserved as evidence of an asset's origin.
 
 **Portable robot bundle**:
-A robot's descriptions and runtime dependencies that can be used independently of the surrounding catalog and authoring tools.
-
-**Workbench revision**:
-A saved authoring state that can be previewed and edited separately from supported catalog choices.
-
-**Promotion**:
-The explicit publication of an authoring revision into a supported robot model or simulation configuration.
+A robot's descriptions and runtime dependencies that can be used independently of the surrounding catalog.

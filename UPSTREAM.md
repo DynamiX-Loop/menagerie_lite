@@ -23,64 +23,44 @@ with each family; see [LICENSING.md](LICENSING.md).
 
 ## Native ownership and preservation
 
-- The active collection has five models across three families, classified as
-  Humanoids or Miscellaneous using upstream category values. D435i is a fixed,
-  zero-DoF asset without simulated camera or IMU definitions. Astro P1's two
-  models, SOMA-23, and Atom P3 are archived and retained in `LEGACY_MODEL_MAP` and receive
-  native checks; they are excluded from the active gallery.
-- Lumo is one family with two maintained model/scene pairs: position-actuated
-  fixed-head 29-joint Lumo and the unactuated Dex3-1 alternative. The default
-  `lumo.xml` attaches the preserved `lumo_mjlab.xml` and adds G1-style position
-  servos (kp=500, dampratio=1), inherited control ranges and Lumo effort limits.
-  It uses implicitfast at 0.002 s; the base and hands retain Euler. The
-  maintainer-approved default retains all assets/physics and uses 52 collision
-  primitives with automatic elbow contacts. The separate simplified model is
-  retired under `lumo/provenance/retired_simplified/`, with frozen source
-  hashes and licensing. It is excluded from the active catalog and tests.
-  No MJX runtime compatibility is claimed. The old 30-DoF P2 choices remain retired.
-- The rubber model restores the original Astro hand meshes, fixed-joint frames,
-  hand masses/inertias; its collision envelopes were subsequently tuned by the maintainer. The G1 hand trial was
-  rejected for fit; its source evidence is retained separately. The refined
-  Astro body physics and Dex3-1 variant remain unchanged. See the
-  [restoration record](docs/astro-native-hand-restoration.md).
-- Family-root XML is canonical and directly maintained, with actual local
-  assets. No generator overwrites native edits. Astro conversion/refinement
-  originals and records are preserved byte-for-byte under `lumo/provenance/`;
-  its migration receipt identifies old paths and hashes. The native Dex model
-  retains its dynamics, finger definitions, and `fist` keyframe.
-  Its public label is Lumo with hands; the 16 hand visual geoms now use
-  silver coloring, without changing mesh bytes or physics.
-- All non-hand Astro body properties are shared between the two variants. Source
-  frames are retained; both scenes use one floor at `z=-0.75`. Atom, SOMA, G1,
-  and retained P1 physical assets are unchanged by Astro consolidation.
+- The active collection has five models across three families (`lumo`,
+  `unitree_g1`, `realsense_d435i`), classified as Humanoids or Miscellaneous
+  using upstream category values. D435i is a fixed, zero-DoF asset without
+  simulated camera or IMU definitions.
+- Lumo is one family with two cataloged model/scene pairs (position-actuated
+  fixed-head 29-joint `lumo/lumo.xml` and unactuated Dex3-1 `lumo/lumo_with_hands.xml`)
+  plus the derived unactuated standalone target `lumo/lumo_mjlab.xml`.
+  `lumo.xml` is the source of truth: it fuses static torso/head/sensor and hand
+  leaf bodies into their moving parents, attaches `foot_collisions.xml` and
+  `neck_handle_collisions.xml`, and defines G1-style position servos (`kp=500`,
+  `dampratio=1`, implicitfast at `0.002 s`) with Lumo effort limits and symmetric
+  `0.037 m` upper-arm/forearm collision capsules. `scripts/build-lumo-mjlab.py`
+  derives `lumo_mjlab.xml` by inlining `<attach>` sub-models and stripping
+  `<option>`, `<default>`, and `<actuator>`. The separate simplified model is
+  retired under `lumo/provenance/retired_simplified/`, outside the active catalog.
+- Astro conversion/refinement originals and records are preserved byte-for-byte
+  under `lumo/provenance/`. The native Dex model retains its dynamics, finger
+  definitions, silver hand visuals, and `fist` keyframe, and stays aligned with
+  `lumo.xml` on non-hand colliders and `0.037 m` arm radii.
 - G1 offers standard Menagerie `g1.xml` with position servos and the
   ProtoMotions boxfeet model with torque controls. Standard model and scene
   bytes match the pinned upstream receipt. The former hand and MJX models,
   scene contact pairs and saved poses are frozen under
   `unitree_g1/provenance/retired_variants/`; they are outside the active catalog.
-- No `family.json`, revision/promotion framework, or application adapter is
-  introduced. Native MuJoCo loads a copied family without global metadata.
-- Lumo body/unactuated-model material is released under Apache-2.0, as directed
-  by the maintainer. Unitree and ProtoMotions material retains its own notices.
-  Legacy P1 and Atom keep their existing licensing records.
+- Native MuJoCo loads each copied family without global metadata (with
+  `foot_collisions.xml` and `neck_handle_collisions.xml` copied alongside
+  `lumo/lumo.xml`).
+- Lumo body/unactuated-model material is released under Apache-2.0. Unitree and
+  ProtoMotions material retains its own notices.
 
-## Deferred compatibility and omitted upstream machinery
+## Retired and omitted machinery
 
-Workbench, URDF compatibility, and MJX are deferred. Application metadata now
-lists the five retained families and two native Astro editions; retained Astro
-URDFs describe earlier geometry and are not advertised as current equivalents.
-Legacy authoring scripts and tests may refer to retired layouts. Historical
-experiments were archived under local `.local/archives/` storage and are excluded
-from source archives. Browser includes, initialization, and collision editing have
-known gaps in the
-[compatibility investigation](docs/research/mujoco-workbench-compatibility.md).
-
-The stale `robots/` compatibility directory has been retired; use family paths
-at the repository root. The family-local `meshes/` aliases, URDFs, conversion
-scripts, and application code remain available. `hatch_build.py` retains the
-relative mesh aliases in source archives; wheels retain the code-only
-packaging policy. The upstream download package, generated remote registry,
-unrelated gallery assets, and release workflows are omitted. Native `make all` is the acceptance gate.
+The archived legacy families (`astro_p1`, `atom_p3`, `soma23`), legacy Astro
+generation scripts, and deferred Workbench/CLI/URDF application machinery
+(`src/`, `tests/`, `manifest.json`, `scenes/`, `terrains/`, `hatch_build.py`)
+have been retired. `pyproject.toml` configures a non-packaged `uv` project
+(`package = false`) with pinned MuJoCo `3.11.0` and `lxml`. MJX runtime support
+remains deferred. Native `make all` is the acceptance gate.
 
 See the [accepted scope](docs/adr/0011-upstream-asset-structure-first.md),
 [Astro consolidation scope](docs/design/astro-p2-variants.md), and

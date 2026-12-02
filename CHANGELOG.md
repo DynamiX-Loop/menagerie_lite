@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-02
+
+- Retire archived legacy families (`astro_p1/`, `atom_p3/`, `soma23/`) and
+  remove `LEGACY_MODEL_MAP` from `catalog.py`.
+- Prune broken legacy Astro conversion/preview scripts (`scripts/*astro*`) and
+  deferred Workbench/CLI/URDF application code (`src/`, `tests/`,
+  `manifest.json`, `scenes/`, `terrains/`, `hatch_build.py`), while preserving
+  ProtoMotions G1 provenance in `unitree_g1/provenance/protomotions.json` and
+  wiring `scripts/build-lumo-mjlab.py --check` into `make check`.
+- Add `AGENTS.md` codifying native asset structure, `lumo.xml` ->
+  `lumo_mjlab.xml` derivation rules, provenance preservation, and validation
+  gates.
+
 ## 2026-11-25
 
 - Rename the project to Menagerie Lite, the Python distribution to

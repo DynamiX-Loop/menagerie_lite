@@ -9,7 +9,7 @@ Unitree source descriptions and meshes retain the BSD-3-Clause terms in
 [LICENSE.Unitree](LICENSE.Unitree). ProtoMotions boxfeet and retargeting
 descriptions retain [Apache-2.0](LICENSE.ProtoMotions) and the associated
 [NOTICE.ProtoMotions](NOTICE.ProtoMotions); the bundled Unitree meshes keep
-their BSD terms. The [manifest](../manifest.json) retains the pinned boxfeet
+their BSD terms. The [ProtoMotions provenance record](provenance/protomotions.json) retains the pinned boxfeet
 source and retargeting URDF metadata.
 
 The retired hand and MJX configurations retain their original notices.

@@ -12,11 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Curated native models, following MuJoCo Menagerie's root catalog.
-
-Active and legacy entries are separate. Native runtime setup lives in XML;
-the application manifest is not the authority for model behavior.
-"""
+"""Curated native models, following MuJoCo Menagerie's root catalog."""
 
 import enum
 from pathlib import Path
@@ -37,17 +33,8 @@ MODEL_MAP = {
     "realsense_d435i/d435i": ModelType.MISC,
 }
 
-# Archived models remain available for native loading checks.
-LEGACY_MODEL_MAP = {
-    "soma23/soma23_free_base": ModelType.HUMANOID,
-    "atom_p3/atom_p3_27dof": ModelType.HUMANOID,
-    "astro_p1/astro_p1_30dof": ModelType.HUMANOID,
-    "astro_p1/astro_p1_27dof": ModelType.HUMANOID,
-}
-
 PREVIEW_OVERRIDES = {
     "lumo/lumo_with_hands": "lumo/scene_with_hands.xml",
-    "astro_p1/astro_p1_27dof": "astro_p1/scene_27dof.xml",
     "unitree_g1/unitree_g1_29dof_box_feet": "unitree_g1/scene_29dof_box_feet.xml",
 }
 
@@ -60,13 +47,10 @@ def display_name(robot):
     return robot.split("/")[-1].replace("_", " ")
 
 
-def model_entries(root=ROOT, include_legacy=True):
-    """Yield declared pairs, including retained legacy models for verification."""
+def model_entries(root=ROOT):
+    """Yield declared native model and scene pairs."""
     root = Path(root)
-    models = dict(MODEL_MAP)
-    if include_legacy:
-        models.update(LEGACY_MODEL_MAP)
-    for robot in models:
+    for robot in MODEL_MAP:
         family = robot.split("/")[0]
         yield {
             "family": family,

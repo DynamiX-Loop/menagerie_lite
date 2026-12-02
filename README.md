@@ -2,14 +2,13 @@
 
 [![English](https://img.shields.io/badge/Language-English-blue)](README.md) [![简体中文](https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-blue)](README.zh-CN.md)
 
-[![Build](https://img.shields.io/github/actions/workflow/status/Dynamicx-Loop/menagerie_lite/build.yml?branch=main)](https://github.com/Dynamicx-Loop/menagerie_lite/actions/workflows/build.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/DynamiX-Loop/menagerie_lite/build.yml?branch=main)](https://github.com/DynamiX-Loop/menagerie_lite/actions/workflows/build.yml)
 
 **Menagerie Lite** is a collection of robot and sensor models for the
 [MuJoCo](https://github.com/google-deepmind/mujoco) physics engine. Its organization
 follows [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie),
 with five active native MJCF models across three families, grouped into
-Humanoids and Miscellaneous. Astro P1, SOMA-23, and Atom P3 are archived and retained
-separately as legacy references. “Lite” refers to the deliberately small, curated
+Humanoids and Miscellaneous. “Lite” refers to the deliberately small, curated
 catalogue.
 
 Each model directory contains the robot description, a scene, local assets,
@@ -19,14 +18,9 @@ vary by model; the individual READMEs describe those limits.
 - [Getting Started](#getting-started)
 - [Model Quality and Contributing](#model-quality-and-contributing)
 - [Menagerie Models](#menagerie-models)
-- [Legacy Models](#legacy-models)
 - [Acknowledgments](#acknowledgments)
 - [Changelog](#changelog)
 - [License and Disclaimer](#license-and-disclaimer)
-
-Existing users: install the `menagerie_lite` distribution and update Python
-imports and the CLI command from `menagerie_x` to `menagerie_lite`. See
-[ADR 0015](docs/adr/0015-menagerie-lite-project-identity.md).
 
 ## Getting Started
 
@@ -38,7 +32,7 @@ been established for these local models. Install the checkout's dependencies
 with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-git clone https://github.com/Dynamicx-Loop/menagerie_lite.git
+git clone https://github.com/DynamiX-Loop/menagerie_lite.git
 cd menagerie_lite
 uv sync --locked --extra dev
 ```
@@ -49,28 +43,34 @@ All robot families follow the same native organization. For example:
 
 ```text
 lumo/
-├── assets/                  # shared Astro and Unitree hand meshes
-├── lumo.xml                 # 29 position-servo gallery default
-├── lumo_mjlab.xml           # shared unactuated physical model
-├── lumo.png                 # scene preview
-├── scene.xml                # default scene
-├── lumo_with_hands.xml  # same body plus 14 Dex3-1 finger DoFs
-├── scene_with_hands.xml     # dexterous-hand scene
+├── assets/                     # shared Astro and Unitree hand meshes
+├── lumo.xml                    # 29 position-servo gallery default (source of truth)
+├── lumo_mjlab.xml              # derived standalone unactuated model (via scripts/build-lumo-mjlab.py)
+├── foot_collisions.xml         # shared foot capsule model attached by lumo.xml
+├── neck_handle_collisions.xml  # shared neck-handle model attached by lumo.xml
+├── lumo.png                    # scene preview
+├── scene.xml                   # default scene
+├── lumo_with_hands.xml         # same body plus 14 Dex3-1 finger DoFs
+├── scene_with_hands.xml        # dexterous-hand scene
 ├── README.md
 ├── CHANGELOG.md
-├── LICENSE                 # Apache-2.0 for Astro material
+├── LICENSE                     # Apache-2.0 for Astro material
 ├── LICENSING.md
 ├── LICENSE.Unitree
-└── provenance/             # original source/conversion records
+└── provenance/                 # original source/conversion records
 ```
 
-Edit the family-root model and scene XML directly. Retained imports and
-`provenance/` records are source evidence; no regeneration step is required. Scenes keep each robot's
-coordinate datum, with lowered floors for several zero-height models.
+Edit family-root model and scene XML directly. For Lumo, `lumo/lumo.xml` (along
+with `foot_collisions.xml` and `neck_handle_collisions.xml`) is the source of
+truth; run `uv run --locked --extra dev python scripts/build-lumo-mjlab.py` to
+regenerate `lumo/lumo_mjlab.xml`. Retained imports and `provenance/` records are
+source evidence. Scenes keep each robot's coordinate datum, with lowered floors
+for several zero-height models.
 
-A family can be copied and loaded independently of the Python catalog or
-application manifest. Keep its `assets/` directory. Other retained descriptions
-may also use a family-local `meshes -> assets` link.
+A family can be copied and loaded independently of the Python catalog. Keep its
+`assets/` directory (and keep `foot_collisions.xml` and
+`neck_handle_collisions.xml` alongside `lumo/lumo.xml`). Other retained
+descriptions may also use a family-local `meshes -> assets` link.
 
 ### Usage
 
@@ -94,19 +94,19 @@ Scenes use native reference initialization. Select named keyframes explicitly;
 for example, the Lumo with hands model's `fist` keyframe is not selected by a
 normal reset. Standard G1 provides the `stand` keyframe.
 
-Workbench, URDF compatibility, and MJX remain deferred. Legacy application code
-and metadata are retained, but may select old snapshots rather than native root
-XML. Use top-level family paths: the stale `robots/` directory is retired.
-See [UPSTREAM.md](UPSTREAM.md) for ownership and migration details.
+MJX compatibility remains deferred. Use top-level family paths for all
+maintained robot and sensor descriptions. See [UPSTREAM.md](UPSTREAM.md) for
+ownership and migration details.
 
 ## Model Quality and Contributing
 
-`make all` checks native layout and XML style, loads and steps every declared
-active and legacy model/scene, checks the shared Astro body and hand sources,
-checks the standard G1 source hashes and position-servo contract, checks existing
-keyframe reset, and loads standalone copied
-family folders. CI runs the same native checks. See
-[CONTRIBUTING.md](CONTRIBUTING.md) for editing and validation conventions.
+`make all` checks native layout and XML style, loads and steps all five active
+native model/scene pairs across three families, verifies `lumo/lumo_mjlab.xml`
+derivation parity from `lumo/lumo.xml`, checks the shared Astro body and hand
+sources, checks the standard G1 source hashes and position-servo contract,
+checks existing keyframe reset, and loads standalone copied family folders. CI
+runs the same native checks. See [CONTRIBUTING.md](CONTRIBUTING.md) and
+[AGENTS.md](AGENTS.md) for editing and validation conventions.
 
 These checks cover loading and short simulation; they do not certify a stable
 controller, hardware dynamics, or every possible contact configuration. Some
@@ -138,8 +138,8 @@ share the same visual appearance.
 
 | Preview | Name | DoFs | License |
 | :---: | --- | --- | --- |
-| <a href="https://live.mujoco.org/?model=github:Dynamicx-Loop/menagerie_lite/main/lumo/scene.xml"><img src="lumo/lumo.png" alt="Lumo" width="120"></a> | [Lumo](lumo/README.md) | 29 | [Apache-2.0 body; BSD-3-Clause servos](lumo/LICENSING.md) |
-| <a href="https://live.mujoco.org/?model=github:Dynamicx-Loop/menagerie_lite/main/unitree_g1/scene.xml"><img src="unitree_g1/g1.png" alt="Unitree G1" width="120"></a> | [Unitree G1](unitree_g1/README.md) | 29 | [BSD-3-Clause](unitree_g1/LICENSE.Menagerie) |
+| <a href="https://live.mujoco.org/?model=github:DynamiX-Loop/menagerie_lite/main/lumo/scene.xml"><img src="lumo/lumo.png" alt="Lumo" width="120"></a> | [Lumo](lumo/README.md) | 29 | [Apache-2.0 body; BSD-3-Clause servos](lumo/LICENSING.md) |
+| <a href="https://live.mujoco.org/?model=github:DynamiX-Loop/menagerie_lite/main/unitree_g1/scene.xml"><img src="unitree_g1/g1.png" alt="Unitree G1" width="120"></a> | [Unitree G1](unitree_g1/README.md) | 29 | [BSD-3-Clause](unitree_g1/LICENSE.Menagerie) |
 
 Lumo's 29-DoF gallery model uses position servos with joint-angle controls in
 radians. See the [Lumo description](lumo/README.md) for its hand-equipped
@@ -153,29 +153,16 @@ box-feet variant and control and collision details.
 
 | Preview | Name | DoFs | License |
 | :---: | --- | --- | --- |
-| <a href="https://live.mujoco.org/?model=github:Dynamicx-Loop/menagerie_lite/main/realsense_d435i/scene.xml"><img src="realsense_d435i/d435i.png" alt="RealSense D435i" width="120"></a> | [RealSense D435i](realsense_d435i/README.md) | 0 | [Apache-2.0](realsense_d435i/LICENSE) |
+| <a href="https://live.mujoco.org/?model=github:DynamiX-Loop/menagerie_lite/main/realsense_d435i/scene.xml"><img src="realsense_d435i/d435i.png" alt="RealSense D435i" width="120"></a> | [RealSense D435i](realsense_d435i/README.md) | 0 | [Apache-2.0](realsense_d435i/LICENSE) |
 
 The D435i model and preview image are imported from MuJoCo Menagerie. It is a
 fixed geometry and collision model and does not define camera image streams
 or IMU sensors.
 
-## Legacy Models
-
-[Atom P3](atom_p3/README.md) is **archived**. Its descriptions, preview, assets
-and source records remain available for reference, with baseline native loading
-checks. Ten encoded retained mesh files have unresolved cross-device behavior,
-and one decoded mesh is truncated. Repair and all-mesh validation are deferred;
-see the [archive record](docs/design/archive-atom-p3.md). Atom P3 is excluded
-from the active gallery and model map.
-
-[Astro P1](astro_p1/README.md) is **archived**. Its [30-DoF](astro_p1/scene.xml) and [27-DoF](astro_p1/scene_27dof.xml) models remain available for reference and native loading checks.
-
-[SOMA-23](soma23/README.md) is **archived**. Its model and source records remain available for reference and native loading checks. Both families are excluded from the active gallery and model map.
-
 ## Acknowledgments
 
 This collection retains models and source material from Unitree Robotics,
-NVIDIA ProtoMotions, and the existing Astro and Atom bundles. Family source
+NVIDIA ProtoMotions, and the existing Astro bundle. Family source
 records identify the available revisions, hashes, modifications, and notices.
 
 MuJoCo Menagerie provides the reference layout, XML formatter, and native
@@ -193,9 +180,8 @@ family also has a changelog linked from its README.
 Models and assets retain their individual terms. The gallery links the relevant
 license or provenance status for each model; the complete scope is recorded in
 [LICENSING.md](LICENSING.md) and each family's licensing notes. The Lumo body
-and unactuated base use Apache-2.0; adapted default servos and Unitree hand material retain BSD-3-Clause
-terms. Legacy Astro P1 and Atom bundles retain their recorded
-unresolved status.
+and unactuated base use Apache-2.0; adapted default servos and Unitree hand
+material retain BSD-3-Clause terms.
 
 Copied or adapted upstream tooling retains its Apache-2.0 notices and
 [license text](LICENSES/Apache-2.0.txt); presentation scenes retain their
