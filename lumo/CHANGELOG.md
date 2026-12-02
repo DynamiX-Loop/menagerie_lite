@@ -2,10 +2,9 @@
 
 ## 2026-12-02
 
-- Prepare `lumo_mjlab.xml` for MimicPortal compatibility:
-  - Fuse fixed intermediate/leaf bodies into moving joint-owning parents (`torso_link` ← `waist_roll_link` + `torso_link` + `head_link` + `lidar_link` + `imu_1_link`, `pelvis` ← `imu_2_link`, `{left,right}_wrist_yaw_link` ← `{left,right}_hand_link`) using exact parallel-axis inertia fusion (preserving total mass `40.58255359 kg`).
-  - Inline `foot_collisions.xml` into `{left,right}_ankle_roll_link` and `neck_handle_collisions.xml` into `torso_link` (removing `<attach>` model assets from `lumo_mjlab.xml`).
-- Symmetrize right upper-arm and forearm capsule radii (`right_upper_arm_capsule_collision` and `right_elbow_link_1_capsule_collision`) from `0.039` to `0.037` m in both `lumo_mjlab.xml` and `lumo_with_hands.xml`.
+- Make `lumo.xml` the self-contained source of truth (no longer attaching `lumo_mjlab.xml`), assembling `foot_collisions.xml` and `neck_handle_collisions.xml` via `<attach>`, fusing fixed intermediate/leaf bodies into moving joint-owning parents (`torso_link` ← `waist_roll_link` + `torso_link` + `head_link` + `lidar_link` + `imu_1_link`, `pelvis` ← `imu_2_link`, `{left,right}_wrist_yaw_link` ← `{left,right}_hand_link`, preserving total mass `40.58255359 kg`), and retaining the 29 position servos.
+- Derive `lumo_mjlab.xml` from `lumo.xml` via `scripts/build-lumo-mjlab.py` by inlining `<attach>` collision sub-models into `{left,right}_ankle_roll_link` and `torso_link` and stripping `<option>`, `<default>`, and `<actuator>` (`nbody=31`, `nu=0`).
+- Symmetrize right upper-arm and forearm capsule radii (`right_upper_arm_capsule_collision` and `right_elbow_link_1_capsule_collision`) from `0.039` to `0.037` m in `lumo.xml` (and derived `lumo_mjlab.xml`) and `lumo_with_hands.xml`.
 
 ## 2026-11-24
 

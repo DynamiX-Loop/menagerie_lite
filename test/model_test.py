@@ -16,6 +16,7 @@
 
 from pathlib import Path
 import hashlib
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -261,16 +262,51 @@ class LumoActuationTests(unittest.TestCase):
                     self.assertAlmostEqual(state.actuator_force[actuator_id], float(cap))
 
     def test_actuated_default_preserves_unactuated_geometry_and_passive_physics(self):
+        spec = importlib.util.spec_from_file_location("build_lumo_mjlab", ROOT / "scripts/build-lumo-mjlab.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual((ROOT / "lumo/lumo_mjlab.xml").read_text(encoding="utf-8"),
+                         module.derive_lumo_mjlab(ROOT / "lumo"))
+
         base = mujoco.MjModel.from_xml_path(str(ROOT / "lumo/lumo_mjlab.xml"))
         model = mujoco.MjModel.from_xml_path(str(ROOT / "lumo/lumo.xml"))
-        self.assertEqual((base.nq, base.nv, base.nu, base.nkey), (36, 35, 0, 0))
+        self.assertEqual((base.nq, base.nv, base.nu, base.nkey, base.nbody), (36, 35, 0, 0, 31))
+        self.assertTrue(all(base.body_jntnum[b] == 1 for b in range(1, base.nbody)))
+        self.assertEqual((model.nq, model.nv, model.nu, model.nbody), (36, 35, 29, 33))
         self.assertEqual(base.opt.integrator, mujoco.mjtIntegrator.mjINT_EULER)
-        for attribute in ("body_mass", "body_inertia", "body_pos", "body_quat", "body_ipos", "body_iquat",
-                          "jnt_type", "jnt_pos", "jnt_axis", "jnt_range", "jnt_actfrcrange", "dof_armature",
-                          "dof_damping", "dof_frictionloss", "geom_type", "geom_bodyid", "geom_pos", "geom_quat",
-                          "geom_size", "geom_contype", "geom_conaffinity", "geom_condim", "geom_friction",
-                          "geom_solref", "geom_solimp", "mesh_vert", "mesh_face", "qpos0", "exclude_signature"):
+        for attribute in ("jnt_type", "jnt_pos", "jnt_axis", "jnt_range", "jnt_actfrcrange", "dof_armature",
+                          "dof_damping", "dof_frictionloss", "mesh_vert", "mesh_face", "qpos0"):
             np.testing.assert_array_equal(getattr(model, attribute), getattr(base, attribute), err_msg=attribute)
+        self.assertEqual(
+            {tuple(sorted((model.body(int(s >> 16)).name, model.body(int(s & 0xFFFF)).name)))
+             for s in model.exclude_signature},
+            {tuple(sorted((base.body(int(s >> 16)).name, base.body(int(s & 0xFFFF)).name)))
+             for s in base.exclude_signature},
+        )
+        d_base, d_model = mujoco.MjData(base), mujoco.MjData(model)
+        mujoco.mj_forward(base, d_base)
+        mujoco.mj_forward(model, d_model)
+        m_base, m_model = np.zeros((base.nv, base.nv)), np.zeros((model.nv, model.nv))
+        mujoco.mj_fullM(base, d_base, m_base)
+        mujoco.mj_fullM(model, d_model, m_model)
+        np.testing.assert_allclose(m_model, m_base, rtol=0, atol=1e-10)
+        for i in range(1, base.nbody):
+            b_base = base.body(i)
+            b_model = model.body(b_base.name)
+            for attribute in ("mass", "inertia", "ipos", "iquat"):
+                np.testing.assert_array_equal(getattr(b_model, attribute), getattr(b_base, attribute),
+                                              err_msg=f"{b_base.name}: {attribute}")
+            np.testing.assert_allclose(d_model.xpos[b_model.id], d_base.xpos[i], rtol=0, atol=1e-12)
+            np.testing.assert_allclose(d_model.xquat[b_model.id], d_base.xquat[i], rtol=0, atol=1e-12)
+        self.assertEqual(model.ngeom, base.ngeom)
+        for i in range(base.ngeom):
+            g_base = base.geom(i)
+            g_model = model.geom(g_base.name)
+            for attribute in ("type", "size", "contype", "conaffinity", "condim", "friction", "solref", "solimp"):
+                np.testing.assert_array_equal(getattr(g_model, attribute), getattr(g_base, attribute),
+                                              err_msg=f"{g_base.name}: {attribute}")
+            np.testing.assert_allclose(d_model.geom_xpos[g_model.id], d_base.geom_xpos[i], rtol=0, atol=1e-12)
+            np.testing.assert_allclose(d_model.geom_xmat[g_model.id], d_base.geom_xmat[i], rtol=0, atol=1e-12)
         state = mujoco.MjData(base)
         step_scene(base, state)
         self.assertTrue(np.isfinite(state.qpos).all())
@@ -286,10 +322,10 @@ import sys
 for path, ngeom in ((sys.argv[1], 89), (sys.argv[2], 90)):
     model = mujoco.MjModel.from_xml_path(path)
     assert model.ngeom == ngeom
-    assert model.nbody == 31
-    assert all(model.body_jntnum[b] == 1 for b in range(1, model.nbody))
     for side in ('left', 'right'):
-        assert model.body(int(model.geom(f'{side}_foot_1_capsule_collision').bodyid[0])).name == f'{side}_ankle_roll_link'
+        foot = model.body(f'{side}_foot_link')
+        assert foot.id > 0
+        assert model.body(int(model.body_parentid[foot.id])).name == f'{side}_ankle_roll_link'
     for name in ('waist_roll_link_4_capsule_collision', 'neck_handle_left_support_capsule',
                  'neck_handle_right_support_capsule'):
         assert model.body(int(model.geom(name).bodyid[0])).name == 'torso_link'
@@ -305,17 +341,26 @@ for path, ngeom in ((sys.argv[1], 89), (sys.argv[2], 90)):
     def test_shared_foot_model_preserves_attachments_and_geometry(self):
         template = mujoco.MjModel.from_xml_path(str(ROOT / "lumo/foot_collisions.xml"))
         robot = mujoco.MjModel.from_xml_path(str(ROOT / "lumo/lumo.xml"))
+        derived = mujoco.MjModel.from_xml_path(str(ROOT / "lumo/lumo_mjlab.xml"))
         self.assertEqual(template.ngeom, 11)
+        self.assertEqual(derived.nbody, 31)
         for side in ("left", "right"):
-            self.assertEqual(mujoco.mj_name2id(robot, mujoco.mjtObj.mjOBJ_BODY, f"{side}_foot_link"), -1)
-            ankle = robot.body(f"{side}_ankle_roll_link")
+            foot = robot.body(f"{side}_foot_link")
+            self.assertEqual(robot.body(int(robot.body_parentid[foot.id])).name, f"{side}_ankle_roll_link")
+            self.assertEqual(float(foot.mass[0]), 0)
+            self.assertEqual(int((robot.geom_bodyid == foot.id).sum()), template.ngeom)
+            self.assertEqual(mujoco.mj_name2id(derived, mujoco.mjtObj.mjOBJ_BODY, f"{side}_foot_link"), -1)
+            ankle = derived.body(f"{side}_ankle_roll_link")
             for i in range(template.ngeom):
                 source = template.geom(i)
                 attached = robot.geom(f"{side}_{source.name}")
-                self.assertEqual(int(attached.bodyid[0]), ankle.id)
+                inlined = derived.geom(f"{side}_{source.name}")
+                self.assertEqual(int(attached.bodyid[0]), foot.id)
+                self.assertEqual(int(inlined.bodyid[0]), ankle.id)
                 for attribute in ("type", "size", "pos", "quat", "group", "contype", "conaffinity",
                                   "condim", "friction", "solref", "solimp"):
                     np.testing.assert_array_equal(getattr(attached, attribute), getattr(source, attribute))
+                    np.testing.assert_array_equal(getattr(inlined, attribute), getattr(source, attribute))
 
     @staticmethod
     def _non_arm_colliders(path):

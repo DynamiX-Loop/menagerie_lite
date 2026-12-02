@@ -90,7 +90,7 @@ class ModelDirectoryTests(unittest.TestCase):
                             if not name.startswith("realsense_d435i/")))
 
     def test_maintained_xml_style(self):
-        paths = set()
+        paths = {ROOT / "lumo/lumo_mjlab.xml"}
         for entry in model_entries():
             pending = [entry["model"], entry["scene"]]
             while pending:

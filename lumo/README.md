@@ -67,23 +67,39 @@ Group 1 contains visual meshes with collision disabled; group 3 contains
 collision primitives with automatic contact masks enabled. Viewer visibility
 changes do not disable contact.
 
-The default inlines the symmetric sole capsules and perimeter colliders from
-[foot_collisions.xml](foot_collisions.xml) directly inside each ankle-roll body
-with `left_` / `right_` geom name prefixes (while retaining
-[foot_collisions.xml](foot_collisions.xml) as the standalone reference template).
-The shared definition has 11 collision geoms: eight sole capsules, two side
-cylinders and one bridge box. Edit this file and sync the inlined geoms to tune
-both feet together, separately from the body colliders. The existing symmetric
+The default `lumo.xml` is the self-contained source of truth: it defines the fused
+moving-body robot (fusing `waist_roll_link`, `torso_link`, `head_link`,
+`lidar_link` and `imu_1_link` into `torso_link`; `imu_2_link` into `pelvis`;
+and `{left,right}_hand_link` into `{left,right}_wrist_yaw_link`), attaches the
+shared [foot_collisions.xml](foot_collisions.xml) and
+[neck_handle_collisions.xml](neck_handle_collisions.xml) models, and adds 29
+joint position servos. `lumo/lumo_mjlab.xml` is derived from `lumo.xml` via
+`scripts/build-lumo-mjlab.py` (inlining both `<attach>` collision sub-models
+and stripping the gallery `<option>`, `<default>` and `<actuator>` blocks for
+standalone `mjlab` / `mimic_portal` consumption). Keep `foot_collisions.xml` and
+`neck_handle_collisions.xml` alongside `lumo.xml` when copying the default;
+`lumo_mjlab.xml` is standalone with its `assets/` directory.
+
+The default assembles both feet from [foot_collisions.xml](foot_collisions.xml).
+`lumo.xml` declares it as a model asset and attaches its `foot_link` body inside
+each ankle-roll body with `left_` / `right_` name prefixes, while the derived
+`lumo_mjlab.xml` inlines those 11 geoms directly inside each ankle-roll body
+without `foot_link`. The shared definition has 11 collision geoms: eight sole
+capsules, two side cylinders and one bridge box. Edit this file to tune both
+feet together, separately from the body colliders, and run
+`scripts/build-lumo-mjlab.py` to refresh `lumo_mjlab.xml`. The existing symmetric
 collision envelope, body frames and contact settings are preserved; right-foot
 sole-row numbering now follows the left foot.
-The actuated `lumo.xml` attaches `lumo_mjlab.xml` as a native model asset. Keep
-`lumo_mjlab.xml` alongside it when copying the model.
+The default scene also uses a model asset and attachment for `lumo.xml`,
+so its nested collision assets resolve correctly when loading a relative scene path
+with the pinned MuJoCo version.
 
-The neck-handle crossbar and its two supports are documented in
-[neck_handle_collisions.xml](neck_handle_collisions.xml) and inlined directly on
-`torso_link` in `lumo_mjlab.xml` (where `waist_roll_link`, `torso_link`,
-`head_link`, `lidar_link` and `imu_1_link` are fused into a single moving body
-so every non-world body owns a joint).
+The neck-handle crossbar and its two supports live in
+[neck_handle_collisions.xml](neck_handle_collisions.xml). `lumo.xml` attaches
+these geoms directly to `torso_link`, preserving their original names and local
+coordinates, and `lumo_mjlab.xml` inlines them onto `torso_link`. Edit this
+file to tune the handle independently, and keep it alongside `lumo.xml` when
+copying the model.
 
 Each continuous upper-arm capsule belongs to the shoulder-roll body. A real
 shoulder-yaw body separates it from the forearm-owning elbow body, allowing
@@ -119,18 +135,20 @@ remain applicable because visual geometry is unchanged.
 
 ## Model notes
 
-The default has `nq=36`, `nv=35`, `nu=29` and mass **40.58255359 kg**. It
-attaches `lumo_mjlab.xml` and adds position servos following standard Menagerie
-G1: `kp=500`, `dampratio=1`, and control ranges inherited from the joints.
-`data.ctrl` contains 29 joint-angle targets in radians in native joint order.
-Each actuator retains its Lumo joint's torque cap (10–130 Nm by joint); G1's
-torque limits, armature and friction are not copied. The default model and
-scene use implicitfast integration at a 0.002 s timestep.
+The default `lumo.xml` has `nq=36`, `nv=35`, `nu=29` and mass **40.58255359 kg**.
+It includes position servos following standard Menagerie G1: `kp=500`,
+`dampratio=1`, and control ranges inherited from the joints. `data.ctrl` contains
+29 joint-angle targets in radians in native joint order. Each actuator retains
+its Lumo joint's torque cap (10–130 Nm by joint); G1's torque limits, armature
+and friction are not copied. The default model and scene use implicitfast
+integration at a 0.002 s timestep.
 
-The unactuated base preserves the previous XML byte-for-byte (`nu=0`, Euler).
-Its MJLab-style name identifies the geometry/actuation split; MJLab runtime
-integration is not verified. The articulated model remains unchanged with
-`nq=50`, `nv=49`, `nu=0` and mass **41.69666115 kg**, using Euler at 0.002 s.
+The derived `lumo_mjlab.xml` preserves the same unactuated physical description
+(`nu=0`, `nbody=31`, Euler) with all `<attach>` collision sub-models inlined and
+no fixed bodies. Its MJLab-style name identifies the standalone unactuated
+target; MJLab runtime integration is verified separately. The articulated model
+remains unchanged with `nq=50`, `nv=49`, `nu=0` and mass **41.69666115 kg**,
+using Euler at 0.002 s.
 G1-style gains are an initial simulation setup rather than Lumo-specific tuning.
 Position servos do not provide free-base balance; the gallery keeps the same
 reference pose and visual preview. Select
@@ -141,9 +159,9 @@ Mesh hashes, hand inertias and current collision provenance are recorded in
 [provenance/rubber_hands.json](provenance/rubber_hands.json). Original conversion
 notes under [provenance/29dof/](provenance/29dof/MJCF.md) and
 [provenance/dex3_1/](provenance/dex3_1/DERIVATION.md) are historical evidence;
-their old build commands are not supported regeneration steps. Edit geometry in
-`lumo_mjlab.xml`, servo definitions in `lumo.xml`, and the shared collision models
-directly. Both default versions share the same physical description.
+their old build commands are not supported regeneration steps. Edit geometry,
+servos and body definitions in `lumo.xml` and the shared collision models
+directly, then run `scripts/build-lumo-mjlab.py` to regenerate `lumo_mjlab.xml`.
 [Final verification](../docs/astro-p2-collision-retirement.md) records
 approval preservation and retirement checks.
 
