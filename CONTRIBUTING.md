@@ -24,8 +24,10 @@ An optional `pre-commit install` enables the native layout/style hook.
 
 1. Edit the family-root model or scene XML directly. Scenes include a sibling
    model and supply the environment. Keep dependencies relative and family-local.
-   Lumo's default is an actuator wrapper: edit physical geometry in
-   `lumo/lumo_mjlab.xml` and servo definitions in `lumo/lumo.xml`.
+   `lumo/lumo.xml` is the self-contained source of truth (reusing
+   `lumo/foot_collisions.xml` and `lumo/neck_handle_collisions.xml`): edit
+   physical geometry and servos in `lumo/lumo.xml` and regenerate the derived
+   unactuated `lumo/lumo_mjlab.xml` via `uv run --extra dev python scripts/build-lumo-mjlab.py`.
 2. Maintain native model/preview entries in root `catalog.py`, as upstream does.
    Local experiment XMLs are not automatically cataloged. There is no required
    `family.json` and no generation/sync step.

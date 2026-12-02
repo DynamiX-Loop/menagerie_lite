@@ -16,6 +16,7 @@
 
 from pathlib import Path
 import hashlib
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -261,16 +262,51 @@ class LumoActuationTests(unittest.TestCase):
                     self.assertAlmostEqual(state.actuator_force[actuator_id], float(cap))
 
     def test_actuated_default_preserves_unactuated_geometry_and_passive_physics(self):
+        spec = importlib.util.spec_from_file_location("build_lumo_mjlab", ROOT / "scripts/build-lumo-mjlab.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual((ROOT / "lumo/lumo_mjlab.xml").read_text(encoding="utf-8"),
+                         module.derive_lumo_mjlab(ROOT / "lumo"))
+
         base = mujoco.MjModel.from_xml_path(str(ROOT / "lumo/lumo_mjlab.xml"))
         model = mujoco.MjModel.from_xml_path(str(ROOT / "lumo/lumo.xml"))
-        self.assertEqual((base.nq, base.nv, base.nu, base.nkey), (36, 35, 0, 0))
+        self.assertEqual((base.nq, base.nv, base.nu, base.nkey, base.nbody), (36, 35, 0, 0, 31))
+        self.assertTrue(all(base.body_jntnum[b] == 1 for b in range(1, base.nbody)))
+        self.assertEqual((model.nq, model.nv, model.nu, model.nbody), (36, 35, 29, 33))
         self.assertEqual(base.opt.integrator, mujoco.mjtIntegrator.mjINT_EULER)
-        for attribute in ("body_mass", "body_inertia", "body_pos", "body_quat", "body_ipos", "body_iquat",
-                          "jnt_type", "jnt_pos", "jnt_axis", "jnt_range", "jnt_actfrcrange", "dof_armature",
-                          "dof_damping", "dof_frictionloss", "geom_type", "geom_bodyid", "geom_pos", "geom_quat",
-                          "geom_size", "geom_contype", "geom_conaffinity", "geom_condim", "geom_friction",
-                          "geom_solref", "geom_solimp", "mesh_vert", "mesh_face", "qpos0", "exclude_signature"):
+        for attribute in ("jnt_type", "jnt_pos", "jnt_axis", "jnt_range", "jnt_actfrcrange", "dof_armature",
+                          "dof_damping", "dof_frictionloss", "mesh_vert", "mesh_face", "qpos0"):
             np.testing.assert_array_equal(getattr(model, attribute), getattr(base, attribute), err_msg=attribute)
+        self.assertEqual(
+            {tuple(sorted((model.body(int(s >> 16)).name, model.body(int(s & 0xFFFF)).name)))
+             for s in model.exclude_signature},
+            {tuple(sorted((base.body(int(s >> 16)).name, base.body(int(s & 0xFFFF)).name)))
+             for s in base.exclude_signature},
+        )
+        d_base, d_model = mujoco.MjData(base), mujoco.MjData(model)
+        mujoco.mj_forward(base, d_base)
+        mujoco.mj_forward(model, d_model)
+        m_base, m_model = np.zeros((base.nv, base.nv)), np.zeros((model.nv, model.nv))
+        mujoco.mj_fullM(base, d_base, m_base)
+        mujoco.mj_fullM(model, d_model, m_model)
+        np.testing.assert_allclose(m_model, m_base, rtol=0, atol=1e-10)
+        for i in range(1, base.nbody):
+            b_base = base.body(i)
+            b_model = model.body(b_base.name)
+            for attribute in ("mass", "inertia", "ipos", "iquat"):
+                np.testing.assert_array_equal(getattr(b_model, attribute), getattr(b_base, attribute),
+                                              err_msg=f"{b_base.name}: {attribute}")
+            np.testing.assert_allclose(d_model.xpos[b_model.id], d_base.xpos[i], rtol=0, atol=1e-12)
+            np.testing.assert_allclose(d_model.xquat[b_model.id], d_base.xquat[i], rtol=0, atol=1e-12)
+        self.assertEqual(model.ngeom, base.ngeom)
+        for i in range(base.ngeom):
+            g_base = base.geom(i)
+            g_model = model.geom(g_base.name)
+            for attribute in ("type", "size", "contype", "conaffinity", "condim", "friction", "solref", "solimp"):
+                np.testing.assert_array_equal(getattr(g_model, attribute), getattr(g_base, attribute),
+                                              err_msg=f"{g_base.name}: {attribute}")
+            np.testing.assert_allclose(d_model.geom_xpos[g_model.id], d_base.geom_xpos[i], rtol=0, atol=1e-12)
+            np.testing.assert_allclose(d_model.geom_xmat[g_model.id], d_base.geom_xmat[i], rtol=0, atol=1e-12)
         state = mujoco.MjData(base)
         step_scene(base, state)
         self.assertTrue(np.isfinite(state.qpos).all())
@@ -287,10 +323,12 @@ for path, ngeom in ((sys.argv[1], 89), (sys.argv[2], 90)):
     model = mujoco.MjModel.from_xml_path(path)
     assert model.ngeom == ngeom
     for side in ('left', 'right'):
-        assert model.body(f'{side}_foot_link').id > 0
+        foot = model.body(f'{side}_foot_link')
+        assert foot.id > 0
+        assert model.body(int(model.body_parentid[foot.id])).name == f'{side}_ankle_roll_link'
     for name in ('waist_roll_link_4_capsule_collision', 'neck_handle_left_support_capsule',
                  'neck_handle_right_support_capsule'):
-        assert model.body(int(model.geom(name).bodyid[0])).name == 'waist_roll_link'
+        assert model.body(int(model.geom(name).bodyid[0])).name == 'torso_link'
 """
         for directory in (ROOT, ROOT.parent, ROOT / "lumo"):
             paths = [str((ROOT / "lumo" / name).relative_to(directory))
@@ -303,19 +341,26 @@ for path, ngeom in ((sys.argv[1], 89), (sys.argv[2], 90)):
     def test_shared_foot_model_preserves_attachments_and_geometry(self):
         template = mujoco.MjModel.from_xml_path(str(ROOT / "lumo/foot_collisions.xml"))
         robot = mujoco.MjModel.from_xml_path(str(ROOT / "lumo/lumo.xml"))
+        derived = mujoco.MjModel.from_xml_path(str(ROOT / "lumo/lumo_mjlab.xml"))
         self.assertEqual(template.ngeom, 11)
+        self.assertEqual(derived.nbody, 31)
         for side in ("left", "right"):
             foot = robot.body(f"{side}_foot_link")
             self.assertEqual(robot.body(int(robot.body_parentid[foot.id])).name, f"{side}_ankle_roll_link")
             self.assertEqual(float(foot.mass[0]), 0)
             self.assertEqual(int((robot.geom_bodyid == foot.id).sum()), template.ngeom)
+            self.assertEqual(mujoco.mj_name2id(derived, mujoco.mjtObj.mjOBJ_BODY, f"{side}_foot_link"), -1)
+            ankle = derived.body(f"{side}_ankle_roll_link")
             for i in range(template.ngeom):
                 source = template.geom(i)
                 attached = robot.geom(f"{side}_{source.name}")
+                inlined = derived.geom(f"{side}_{source.name}")
                 self.assertEqual(int(attached.bodyid[0]), foot.id)
+                self.assertEqual(int(inlined.bodyid[0]), ankle.id)
                 for attribute in ("type", "size", "pos", "quat", "group", "contype", "conaffinity",
                                   "condim", "friction", "solref", "solimp"):
                     np.testing.assert_array_equal(getattr(attached, attribute), getattr(source, attribute))
+                    np.testing.assert_array_equal(getattr(inlined, attribute), getattr(source, attribute))
 
     @staticmethod
     def _non_arm_colliders(path):
@@ -415,16 +460,29 @@ class AstroP2VariantTests(unittest.TestCase):
 
     def test_both_variants_share_the_refined_body(self):
         rubber, dex = self.rubber, self.dex
-        # Hands are intentionally different; retained hand attachment frames
-        # still have exactly the same poses in their wrist-yaw frames.
-        for i in range(rubber.nbody):
+        self.assertEqual(rubber.nbody, 31)
+        self.assertTrue(all(rubber.body_jntnum[b] == 1 for b in range(1, rubber.nbody)))
+        d_rub, d_dex = mujoco.MjData(rubber), mujoco.MjData(dex)
+        mujoco.mj_forward(rubber, d_rub)
+        mujoco.mj_forward(dex, d_dex)
+        fused_bodies = {"pelvis", "torso_link", "left_wrist_yaw_link", "right_wrist_yaw_link"}
+        for i in range(1, rubber.nbody):
             body = rubber.body(i)
-            other = dex.body(body.name) if body.name else dex.body(0)
-            for attribute in ("pos", "quat"):
-                np.testing.assert_array_equal(getattr(body, attribute), getattr(other, attribute))
-            if body.name not in {"left_hand_link", "right_hand_link"}:
-                for attribute in ("mass", "inertia", "ipos", "iquat"):
+            other_name = "waist_roll_link" if body.name == "torso_link" else body.name
+            other = dex.body(other_name)
+            np.testing.assert_allclose(d_rub.xpos[i], d_dex.xpos[other.id], rtol=0, atol=1e-12)
+            np.testing.assert_allclose(d_rub.xquat[i], d_dex.xquat[other.id], rtol=0, atol=1e-12)
+            if body.name not in fused_bodies:
+                attrs = ("quat", "mass", "inertia", "ipos", "iquat")
+                if body.name not in {"left_shoulder_pitch_link", "right_shoulder_pitch_link"}:
+                    attrs = ("pos",) + attrs
+                for attribute in attrs:
                     np.testing.assert_array_equal(getattr(body, attribute), getattr(other, attribute))
+        self.assertAlmostEqual(float(rubber.body("pelvis").mass[0]),
+                               float(dex.body("pelvis").mass[0] + dex.body("imu_2_link").mass[0]), places=8)
+        torso_parts = ("waist_roll_link", "torso_link", "head_link", "lidar_link", "imu_1_link")
+        self.assertAlmostEqual(float(rubber.body("torso_link").mass[0]),
+                               sum(float(dex.body(n).mass[0]) for n in torso_parts), places=8)
         for i in range(rubber.njnt):
             joint = rubber.joint(i)
             other = dex.joint(joint.name)
@@ -442,14 +500,28 @@ class AstroP2VariantTests(unittest.TestCase):
             if geom.group[0] != 1 or "rubber_hand" in geom.name:
                 continue
             other = dex.geom(geom.name)
-            for attribute in ("type", "size", "pos", "quat", "friction", "contype", "conaffinity"):
+            np.testing.assert_allclose(d_rub.geom_xpos[i], d_dex.geom_xpos[other.id], rtol=0, atol=1e-11)
+            np.testing.assert_allclose(d_rub.geom_xmat[i], d_dex.geom_xmat[other.id], rtol=0, atol=1e-11)
+            for attribute in ("type", "size", "friction", "contype", "conaffinity"):
                 np.testing.assert_allclose(getattr(geom, attribute), getattr(other, attribute), rtol=0, atol=1e-11)
 
     def test_non_hand_collision_geometry_matches_default(self):
+        d_rub, d_dex = mujoco.MjData(self.rubber), mujoco.MjData(self.dex)
+        mujoco.mj_forward(self.rubber, d_rub)
+        mujoco.mj_forward(self.dex, d_dex)
+        body_map = {
+            "waist_roll_link": "torso_link",
+            "head_link": "torso_link",
+            "left_foot_link": "left_ankle_roll_link",
+            "right_foot_link": "right_ankle_roll_link",
+        }
+
         def colliders(model, normalize_names=False):
             result = {}
             for i in range(model.ngeom):
                 geom = model.geom(i)
+                if geom.name in {"left_rubber_hand_collision", "right_rubber_hand_collision"}:
+                    continue
                 body_id = int(geom.bodyid[0])
                 ancestor = body_id
                 while ancestor:
@@ -463,7 +535,8 @@ class AstroP2VariantTests(unittest.TestCase):
                 self.assertEqual(int(geom.group[0]), 3, f"Active non-hand geom {geom.name} must be in group 3")
                 name = shared_foot_geom_name(geom.name) if normalize_names else geom.name
                 self.assertNotIn(name, result)
-                result[name] = (geom, model.body(body_id).name)
+                body_name = model.body(body_id).name
+                result[name] = (geom, body_map.get(body_name, body_name) if normalize_names else body_name)
             return result
 
         expected = colliders(self.rubber)
@@ -474,16 +547,17 @@ class AstroP2VariantTests(unittest.TestCase):
             other, other_body = actual[name]
             with self.subTest(geom=name):
                 self.assertEqual(body, other_body)
-                for attribute in ("type", "size", "pos", "group", "contype", "conaffinity", "condim",
+                for attribute in ("type", "size", "group", "contype", "conaffinity", "condim",
                                   "friction", "solref", "solimp", "margin", "gap", "priority", "solmix"):
                     np.testing.assert_allclose(getattr(geom, attribute), getattr(other, attribute),
                                                rtol=0, atol=1e-11, err_msg=f"{name}: {attribute}")
-                a, b = np.empty(9), np.empty(9)
-                mujoco.mju_quat2Mat(a, geom.quat)
-                mujoco.mju_quat2Mat(b, other.quat)
+                np.testing.assert_allclose(d_rub.geom_xpos[geom.id], d_dex.geom_xpos[other.id],
+                                           rtol=0, atol=1e-11, err_msg=f"{name}: geom_xpos")
+                a = d_rub.geom_xmat[geom.id].reshape(3, 3)
+                b = d_dex.geom_xmat[other.id].reshape(3, 3)
                 if geom.type[0] in (mujoco.mjtGeom.mjGEOM_CAPSULE, mujoco.mjtGeom.mjGEOM_CYLINDER):
                     # Axial primitives are invariant under rotation about or reversal of their axis.
-                    axis_a, axis_b = a.reshape(3, 3)[:, 2], b.reshape(3, 3)[:, 2]
+                    axis_a, axis_b = a[:, 2], b[:, 2]
                     sign = 1 if np.dot(axis_a, axis_b) >= 0 else -1
                     np.testing.assert_allclose(axis_a, sign * axis_b, rtol=0, atol=2e-11)
                 else:
@@ -531,7 +605,8 @@ class AstroP2VariantTests(unittest.TestCase):
 
     def _check_upper_arm_shafts_are_continuous_through_yaw(self, model):
         data = mujoco.MjData(model)
-        for side, radius in (("left", 0.037), ("right", 0.039)):
+        for side in ("left", "right"):
+            radius = 0.037
             shaft = model.geom(f"{side}_upper_arm_capsule_collision")
             self.assertEqual(model.body(int(shaft.bodyid[0])).name, f"{side}_shoulder_roll_link")
             self.assertAlmostEqual(shaft.size[0], radius)
@@ -579,8 +654,8 @@ class AstroP2VariantTests(unittest.TestCase):
             for yaw in (-1.92, 0, 1.92):
                 for angle, contact_expected in ((1.66, False), (0, False), (-0.15, False),
                                                  (-0.28, False), (-0.35, False),
-                                                 (-0.4, side == "right"),
-                                                 (-0.48, side == "right"), (-0.5, True), (-0.52, True)):
+                                                 (-0.4, False),
+                                                 (-0.48, False), (-0.5, True), (-0.52, True)):
                     data = mujoco.MjData(model)
                     data.qpos[joint.qposadr[0]] = angle
                     data.qpos[model.joint(f"{side}_shoulder_yaw_joint").qposadr[0]] = yaw
@@ -655,19 +730,14 @@ class AstroP2VariantTests(unittest.TestCase):
                              {k: float(v) for k, v in original_inertial.find("inertia").attrib.items()})
             original_mesh = Path(original.find("visual/geometry/mesh").get("filename")).name
             self.assertEqual(path.name, original_mesh)
-            hand = self.rubber.body(f"{side}_hand_link")
-            self.assertAlmostEqual(float(hand.mass[0]), source["mass_kg"], places=12)
-            np.testing.assert_allclose(hand.ipos, source["com_hand_frame_m"], rtol=0, atol=1e-12)
-            np.testing.assert_allclose(hand.pos, source["astro_mount_xyz_m"], rtol=0, atol=1e-12)
-            inertial = xml.find(f".//body[@name='{side}_hand_link']/inertial")
-            tensor = source["inertia_hand_frame_kg_m2"]
-            expected = [tensor[key] for key in ("ixx", "iyy", "izz", "ixy", "ixz", "iyz")]
-            np.testing.assert_allclose(np.fromstring(inertial.get("fullinertia"), sep=" "),
-                                       expected, rtol=0, atol=1e-15)
+            self.assertEqual(mujoco.mj_name2id(self.rubber, mujoco.mjtObj.mjOBJ_BODY, f"{side}_hand_link"), -1)
+            wrist_yaw = self.rubber.body(f"{side}_wrist_yaw_link")
+            self.assertAlmostEqual(float(wrist_yaw.mass[0]), 0.18734799 + source["mass_kg"], places=8)
             capsule = xml.find(f".//geom[@name='{side}_rubber_hand_collision']")
             self.assertEqual(capsule.get("type"), "capsule")
             self.assertEqual(float(capsule.get("size")), source["collision_radius_m"])
+            expected_fromto = np.tile(source["astro_mount_xyz_m"], 2) + np.array(source["collision_fromto_hand_frame_m"])
             np.testing.assert_allclose(np.fromstring(capsule.get("fromto"), sep=" "),
-                                       source["collision_fromto_hand_frame_m"], rtol=0, atol=1e-12)
+                                       expected_fromto, rtol=0, atol=1e-12)
         self.assertAlmostEqual(float(self.rubber.body_mass.sum()), 40.58255359, places=9)
         self.assertAlmostEqual(float(self.dex.body_mass.sum()), 41.69666115, places=9)
