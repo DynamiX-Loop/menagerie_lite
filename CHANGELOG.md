@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-02
+
+- Make `lumo/lumo.xml` the self-contained source of truth (fused moving
+  bodies `torso_link`, `pelvis`, and `{left,right}_wrist_yaw_link`; `<attach>`
+  reuse of `lumo/foot_collisions.xml` and `lumo/neck_handle_collisions.xml`;
+  symmetric `0.037 m` arm collision capsules; and 29 position servos) and
+  add `scripts/build-lumo-mjlab.py` to derive `lumo/lumo_mjlab.xml`.
+- Retire archived legacy families (`astro_p1/`, `atom_p3/`, `soma23/`) and
+  remove `LEGACY_MODEL_MAP` from `catalog.py`.
+- Prune broken legacy Astro conversion/preview scripts (`scripts/*astro*`) and
+  deferred Workbench/CLI/URDF application code (`src/`, `tests/`,
+  `manifest.json`, `scenes/`, `terrains/`, `hatch_build.py`).
+- Add `AGENTS.md` codifying native asset structure, `lumo.xml` ->
+  `lumo_mjlab.xml` derivation rules, provenance preservation, and validation
+  gates.
+
 ## 2026-11-25
 
 - Rename the project to Menagerie Lite, the Python distribution to

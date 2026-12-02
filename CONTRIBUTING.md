@@ -14,11 +14,15 @@ make all
 ```
 
 `make check` checks family layout and maintained XML style. `make test` loads all
-nine retained native model/scene pairs (five active, two archived P1, one archived SOMA-23, and one archived Atom P3), steps
-each for 0.1 seconds with deterministic controls, checks existing keyframe reset, compares robot physics with retained
-imports, and loads copied standalone runtime folders. CI runs `make all` with
-pinned MuJoCo 3.11.0. No viewer, display, browser, or rendering backend is needed.
-An optional `pre-commit install` enables the native layout/style hook.
+five active native model/scene pairs across three families (`lumo`, `unitree_g1`,
+`realsense_d435i`), steps each for 0.1 seconds with deterministic controls, checks
+existing keyframe reset, verifies `lumo/lumo_mjlab.xml` derivation parity from
+`lumo/lumo.xml`, compares robot physics with retained imports, and loads copied
+standalone runtime folders. CI runs `make all` with pinned MuJoCo 3.11.0. No
+viewer, display, browser, or rendering backend is needed. An optional
+`pre-commit install` enables the native layout/style hook.
+
+See [AGENTS.md](AGENTS.md) for AI agent rules and source-of-truth invariants.
 
 ## Editing assets
 
@@ -43,15 +47,8 @@ attributes, `<foo/>` empty elements, and 120-column wrapping. Run
 All maintained native XML follows this formatting. Historical XML under
 `provenance/` is kept byte-identical and is outside the style gate.
 
-Workbench, URDF compatibility, and MJX are deferred. Preserve their files and
-code, but do not make app feature parity a requirement of native asset changes.
-`manifest.json` remains legacy application/provenance metadata and does not
-drive native model or scene behavior. The optional application checks are
-`make legacy-test` and `make web-test`; they are outside this phase's CI gate.
-The legacy whole-checkout asset validator currently reports the native-only
-`realsense_d435i` family as undeclared in the application manifest. D435i is
-validated by `make all`; its application/Workbench registration remains deferred.
-Do not regenerate a refined MJCF from URDF without first reading its family
-notes: conversion scripts can overwrite intentional MJCF-only adjustments.
+MJX execution remains deferred. Do not regenerate a refined MJCF from URDF
+without first reading its family notes: conversion scripts can overwrite
+intentional MJCF-only adjustments.
 
 See [UPSTREAM.md](UPSTREAM.md) for the pinned template and deliberate deviations.

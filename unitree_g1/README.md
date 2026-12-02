@@ -49,8 +49,8 @@ not establish controller stability or hardware readiness.
 
 The existing model and scene are preserved unchanged. Source revision is
 `a6df301d312dc58ac40a4d994f4f1064728d854c`, file
-`protomotions/data/assets/mjcf/g1_bm_box_feet.xml`; metadata remains in the
-[manifest](../manifest.json). The robot has 24 active collision geoms: 18
+`protomotions/data/assets/mjcf/g1_bm_box_feet.xml`; see the
+[retained MJCF notes](mjcf/README.md). The robot has 24 active collision geoms: 18
 capsules, four spheres (including three tiny source marker spheres), and two
 foot boxes. Each foot box has half-size `0.093 0.0365 0.02` m at local position
 `0.039 0 -0.005` m. Position/velocity-dependent joint spring and damping terms
