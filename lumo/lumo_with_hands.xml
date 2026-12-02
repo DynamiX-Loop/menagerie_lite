@@ -453,7 +453,7 @@
                     density="0" rgba="0.79216 0.81961 0.93333 1" mesh="right_shoulder_roll_link"/>
                   <geom name="right_shoulder_roll_link_2_capsule_collision" size="0.039" type="capsule"
                     rgba="0.1 0.65 0.95 0.65" fromto="-0.015 0 -7.34488329022e-14 0.015 0 7.34488329022e-14" group="3"/>
-                  <geom name="right_upper_arm_capsule_collision" size="0.039" type="capsule" rgba="0.1 0.65 0.95 0.65"
+                  <geom name="right_upper_arm_capsule_collision" size="0.037" type="capsule" rgba="0.1 0.65 0.95 0.65"
                     fromto="0 0 0 0 0 -0.12" group="3"/>
                   <body name="right_shoulder_yaw_link" pos="0 0 -0.114">
                     <inertial pos="-2.373e-05 -0.0043998 -0.07825482" mass="0.77170227"
@@ -469,7 +469,7 @@
                         actuatorfrcrange="-30 30"/>
                       <geom name="right_elbow_link_visual" type="mesh" contype="0" conaffinity="0" group="1" density="0"
                         rgba="0.79216 0.81961 0.93333 1" mesh="right_elbow_link"/>
-                      <geom name="right_elbow_link_1_capsule_collision" size="0.039" type="capsule"
+                      <geom name="right_elbow_link_1_capsule_collision" size="0.037" type="capsule"
                         rgba="0.1 0.65 0.95 0.65" fromto="0 0 -2.20346498707e-13 0.09 0 2.20346498707e-13" group="3"/>
                       <geom name="right_elbow_link_2_capsule_collision" size="0.039" type="capsule"
                         rgba="0.1 0.65 0.95 0.65" fromto="0 -0.015 7.65511795089e-14 0 0.015 -7.65511795089e-14"

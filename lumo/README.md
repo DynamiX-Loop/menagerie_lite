@@ -51,7 +51,7 @@ initialization without simulation stepping.
 5. Tuned the default palms, wrist capsules, shin capsules and upper pelvis
    cylinder. Merged axial upper-arm capsules and attached them to shoulder-roll
    for automatic forearm contacts. The maintainer's final upper-arm centerlines
-   are `0 0 0 0 0 -0.12`, with radii 0.037 m left / 0.039 m right.
+   are `0 0 0 0 0 -0.12`, with symmetric 0.037 m radii.
 6. Retired the separate simplified collision variant after the default design
    was approved. Its XML, scene, previews and derivation record are frozen under
    [provenance/retired_simplified/](provenance/retired_simplified/README.md).
@@ -67,24 +67,23 @@ Group 1 contains visual meshes with collision disabled; group 3 contains
 collision primitives with automatic contact masks enabled. Viewer visibility
 changes do not disable contact.
 
-The default assembles both feet from one shared [foot_collisions.xml](foot_collisions.xml)
-model. `lumo_mjlab.xml` declares it as a model asset and attaches its `foot_link`
-body inside each ankle-roll body with `left_` / `right_` name prefixes. The shared
-definition has 11 collision geoms: eight sole capsules, two side cylinders and one
-bridge box. Edit this file to tune both feet together, separately from the body
-colliders. The existing symmetric collision envelope, body frames and contact
-settings are preserved; right-foot sole-row numbering now follows the left foot.
-The actuated `lumo.xml` attaches this shared base as a native model asset. Keep `lumo_mjlab.xml` and
-`foot_collisions.xml` alongside it when copying the model.
-The default scene also uses a model asset and attachment for the whole robot,
-so its nested collision assets resolve correctly when loading a relative scene path
-with the pinned MuJoCo version.
+The default inlines the symmetric sole capsules and perimeter colliders from
+[foot_collisions.xml](foot_collisions.xml) directly inside each ankle-roll body
+with `left_` / `right_` geom name prefixes (while retaining
+[foot_collisions.xml](foot_collisions.xml) as the standalone reference template).
+The shared definition has 11 collision geoms: eight sole capsules, two side
+cylinders and one bridge box. Edit this file and sync the inlined geoms to tune
+both feet together, separately from the body colliders. The existing symmetric
+collision envelope, body frames and contact settings are preserved; right-foot
+sole-row numbering now follows the left foot.
+The actuated `lumo.xml` attaches `lumo_mjlab.xml` as a native model asset. Keep
+`lumo_mjlab.xml` alongside it when copying the model.
 
-The neck-handle crossbar and its two supports live in
-[neck_handle_collisions.xml](neck_handle_collisions.xml). The default attaches
-this model's geoms directly to `waist_roll_link`, preserving their original
-names, local coordinates and body ownership. Edit this file to tune the handle
-independently, and keep it alongside both Lumo XML files when copying the model.
+The neck-handle crossbar and its two supports are documented in
+[neck_handle_collisions.xml](neck_handle_collisions.xml) and inlined directly on
+`torso_link` in `lumo_mjlab.xml` (where `waist_roll_link`, `torso_link`,
+`head_link`, `lidar_link` and `imu_1_link` are fused into a single moving body
+so every non-world body owns a joint).
 
 Each continuous upper-arm capsule belongs to the shoulder-roll body. A real
 shoulder-yaw body separates it from the forearm-owning elbow body, allowing
