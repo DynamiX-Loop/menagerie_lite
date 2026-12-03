@@ -73,8 +73,9 @@ meshes and the official [hand URDF](urdf/unitree_g1_29dof_with_hand_rev_1_0.urdf
 remain source evidence. Archived relative XML paths are not runnable entry
 points. Neither supported model claims a matching URDF.
 
-[Review and verification](../docs/g1-variant-review.md) records the upstream
-comparison, preservation checks and test results. MJX execution remains deferred.
+[ADR 0012](../docs/adr/0012-two-supported-g1-models.md) records the
+two-variant selection and control-contract migration. MJX execution remains
+deferred.
 No controller training or hardware tests were run.
 
 ## License

@@ -129,10 +129,10 @@ arms, forearms, wrists, pelvis and shins use the approved default geometry and
 automatic contact policy, including the two forearm/wrist-pitch overlap
 exclusions. Feet retain the same physical envelope despite historical right-foot
 row names and reversed capsule endpoints. Its inline foot/neck definitions
-remain separate from the default's shared collision assets. See the
-[articulated collider verification](../docs/astro-articulated-collider-verification.md)
-for the complete comparison and preservation checks. Visual mesh previews
-remain applicable because visual geometry is unchanged.
+remain separate from the default's shared collision assets. Non-hand collider
+parity and preservation are enforced in
+[test/model_test.py](../test/model_test.py). Visual mesh previews remain
+applicable because visual geometry is unchanged.
 
 ## Model notes
 
@@ -156,6 +156,10 @@ from `provenance/29dof/astro_p2_29dof.urdf`). The articulated model
 remains unchanged with `nq=50`, `nv=49`, `nu=0` and mass **41.69666115 kg**,
 using Euler at 0.002 s.
 G1-style gains are an initial simulation setup rather than Lumo-specific tuning.
+For first-principles reflected rotor/gear armatures and BeyondMimic-style PD
+gains (10 Hz, ζ = 2.0) targeting training and sim-to-real consumers, see
+[lumo-beyondmimic-actuator-report.md](../docs/robots/lumo-beyondmimic-actuator-report.md)
+and the [Lumo actuator calculator (Google Sheet)](https://docs.google.com/spreadsheets/d/1ezFD3GaBTXy8Tht5avTPTSK1AsCdrYyVM_sk9HRfQb8/edit?usp=drivesdk).
 Position servos do not provide free-base balance; the gallery keeps the same
 reference pose and visual preview. Select
 `fist` explicitly for the articulated closure; ordinary reset uses the reference
@@ -168,8 +172,9 @@ notes under [provenance/29dof/](provenance/29dof/MJCF.md) and
 their old build commands are not supported regeneration steps. Edit geometry,
 servos and body definitions in `lumo.xml` and the shared collision models
 directly, then run `scripts/build-lumo-mjlab.py` to regenerate `lumo_mjlab.xml`.
-[Final verification](../docs/astro-p2-collision-retirement.md) records
-approval preservation and retirement checks.
+Retirement records and checksums for the retired simplified variant are
+archived under
+[provenance/retired_simplified/](provenance/retired_simplified/README.md).
 
 MJX runtime compatibility remains deferred.
 

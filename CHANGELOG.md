@@ -11,6 +11,14 @@
   from `lumo/provenance/29dof/astro_p2_29dof.urdf`), and wire `--check` and
   parity tests into `Makefile`, `test/model_dir_test.py`, and
   `test/model_test.py`.
+- Prune 50 stale and idle docs under `docs/` (keeping ADRs `0011`–`0015` and
+  `docs/robots/{description-conventions,astro-three-finger-hand-research}.md`),
+  append follow-up notes to ADRs `0013`–`0015`, and update references in
+  `CONTEXT.md`, `UPSTREAM.md`, `lumo/README.md`, and `unitree_g1/README.md`.
+- Add BeyondMimic-style Lumo actuator modeling report
+  (`docs/robots/lumo-beyondmimic-actuator-report.md`) and reproducible
+  calculation script (`scripts/lumo_actuator_model.py`), linked from
+  `lumo/README.md`.
 
 ## 2026-12-02
 
