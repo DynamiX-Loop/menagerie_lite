@@ -1,7 +1,7 @@
 <mujoco model="lumo">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
   <!-- Derived from lumo.xml via scripts/build-lumo-mjlab.py; do not edit by hand. -->
-  <compiler angle="radian" inertiafromgeom="false" fusestatic="false" discardvisual="false" meshdir="assets"/>
+  <compiler angle="radian" inertiafromgeom="false" fusestatic="false" discardvisual="false" meshdir="meshes"/>
   <asset>
     <mesh name="pelvis" content_type="model/stl" file="pelvis.stl"/>
     <mesh name="left_hip_pitch_link" content_type="model/stl" file="left_hip_pitch_link.stl"/>

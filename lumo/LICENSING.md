@@ -28,8 +28,8 @@ Unitree Dex3-1 hand definitions and meshes retain the
 [BSD-3-Clause terms](LICENSE.Unitree). The complete `lumo_with_hands.xml`
 combines Apache-2.0 Astro body material with BSD-3-Clause Unitree hand material;
 both notices apply. Unitree hand meshes are the sixteen
-`assets/{left,right}_hand_{palm,thumb_*,index_*,middle_*}_link.STL` files.
-The default model's `assets/{left,right}_hand_link.stl` files are Astro material.
+`meshes/{left,right}_hand_{palm,thumb_*,index_*,middle_*}_link.STL` files.
+The default model's `meshes/{left,right}_hand_link.stl` files are Astro material.
 
 Historical G1 hand-trial sources retain their Unitree and ProtoMotions notices
 under `provenance/rubber_hand_sources/`; they are not part of the default model.

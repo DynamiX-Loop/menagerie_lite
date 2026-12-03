@@ -20,7 +20,8 @@ paths. See [the identity decision](../docs/adr/0013-lumo-identity-and-archives.m
 
 Lumo has one fixed-head 29-DoF body with two maintained hand configurations.
 The default uses Astro's fixed hands and 29 joint position servos. The shared
-unactuated physical model is retained as `lumo_mjlab.xml`. **Lumo with hands** adds 14 Unitree
+unactuated physical model is retained as `lumo_mjlab.xml`, paired with the
+derived URDF `urdf/lumo.urdf`. **Lumo with hands** adds 14 Unitree
 Dex3-1 finger joints for 43 total DoFs; its hand meshes use silver coloring.
 
 <p float="left">
@@ -32,6 +33,7 @@ Dex3-1 finger joints for 43 total DoFs; its hand meshes use silver coloring.
 | --- | --- | --- | --- | --- |
 | [lumo.xml](lumo.xml) — Lumo | 29 | 0 | 29 position servos | [scene.xml](scene.xml) |
 | [lumo_mjlab.xml](lumo_mjlab.xml) — unactuated base | 29 | 0 | None | Load the XML directly |
+| [urdf/lumo.urdf](urdf/lumo.urdf) — derived URDF | 29 | 0 | None | Load the URDF directly |
 | [lumo_with_hands.xml](lumo_with_hands.xml) — Lumo with hands | 29 | 14 | None | [scene_with_hands.xml](scene_with_hands.xml) |
 
 DoF counts exclude the floating base. Previews use native reference
@@ -77,7 +79,7 @@ joint position servos. `lumo/lumo_mjlab.xml` is derived from `lumo.xml` via
 and stripping the gallery `<option>`, `<default>` and `<actuator>` blocks for
 standalone `mjlab` / `mimic_portal` consumption). Keep `foot_collisions.xml` and
 `neck_handle_collisions.xml` alongside `lumo.xml` when copying the default;
-`lumo_mjlab.xml` is standalone with its `assets/` directory.
+`lumo_mjlab.xml` is standalone with its `meshes/` directory.
 
 The default assembles both feet from [foot_collisions.xml](foot_collisions.xml).
 `lumo.xml` declares it as a model asset and attaches its `foot_link` body inside
@@ -145,7 +147,12 @@ integration at a 0.002 s timestep.
 The derived `lumo_mjlab.xml` preserves the same unactuated physical description
 (`nu=0`, `nbody=31`, Euler) with all `<attach>` collision sub-models inlined and
 no fixed bodies. Its MJLab-style name identifies the standalone unactuated
-target; MJLab runtime integration is verified separately. The articulated model
+target; MJLab runtime integration is verified separately. The paired
+[urdf/lumo.urdf](urdf/lumo.urdf) is derived from `lumo.xml` via
+`scripts/build-lumo-urdf.py` with the same 30-link, 29-revolute-joint
+unactuated topology (`40.58255359 kg`, 37 visual meshes, 52 collision primitives
+with the 39 capsules reduced to barrel-length cylinders, and velocity limits
+from `provenance/29dof/astro_p2_29dof.urdf`). The articulated model
 remains unchanged with `nq=50`, `nv=49`, `nu=0` and mass **41.69666115 kg**,
 using Euler at 0.002 s.
 G1-style gains are an initial simulation setup rather than Lumo-specific tuning.

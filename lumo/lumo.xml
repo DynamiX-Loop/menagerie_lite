@@ -1,7 +1,7 @@
 <mujoco model="lumo">
   <!-- SPDX-License-Identifier: Apache-2.0 AND BSD-3-Clause -->
   <!-- Lumo source of truth: fused moving-only body tree, reusable collision attachments, 29 position servos. -->
-  <compiler angle="radian" inertiafromgeom="false" fusestatic="false" discardvisual="false" meshdir="assets"/>
+  <compiler angle="radian" inertiafromgeom="false" fusestatic="false" discardvisual="false" meshdir="meshes"/>
   <option timestep="0.002" integrator="implicitfast"/>
 
   <default>

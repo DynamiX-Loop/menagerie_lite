@@ -44,6 +44,11 @@ def derive_lumo_mjlab(lumo_dir: pathlib.Path) -> str:
     """Return formatted XML text for lumo_mjlab.xml derived from lumo_dir/lumo.xml."""
     root = _parse_xml(lumo_dir / "lumo.xml")
 
+    # Standardize derived standalone MJCF/URDF mesh paths to `meshes/`.
+    compiler = root.find("compiler")
+    if compiler is not None:
+        compiler.set("meshdir", "meshes")
+
     # Strip leading comments on <mujoco> so the derived file has its own SPDX/derivation header.
     for child in list(root):
         if isinstance(child, etree._Comment):

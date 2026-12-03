@@ -13,6 +13,7 @@ install:
 check:
 	uv run --locked --extra dev python -m unittest discover -s test -p '*_dir_test.py'
 	uv run --locked --extra dev python scripts/build-lumo-mjlab.py --check
+	uv run --locked --extra dev python scripts/build-lumo-urdf.py --check
 
 test:
 	uv run --locked --extra dev python -m unittest discover -s test -p 'model_test.py'
