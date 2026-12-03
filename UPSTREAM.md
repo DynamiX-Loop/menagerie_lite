@@ -62,6 +62,5 @@ have been retired. `pyproject.toml` configures a non-packaged `uv` project
 (`package = false`) with pinned MuJoCo `3.11.0` and `lxml`. MJX runtime support
 remains deferred. Native `make all` is the acceptance gate.
 
-See the [accepted scope](docs/adr/0011-upstream-asset-structure-first.md),
-[Astro consolidation scope](docs/design/astro-p2-variants.md), and
-[research report](docs/research/mujoco-upstream-contract.md).
+See [ADR 0011](docs/adr/0011-upstream-asset-structure-first.md) for the
+accepted native-structure decision.

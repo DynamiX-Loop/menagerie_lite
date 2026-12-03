@@ -1,9 +1,8 @@
 # Menagerie Lite context
 
 The domain glossary is maintained in [GLOSSARY.md](GLOSSARY.md) and agent
-conventions live in [AGENTS.md](AGENTS.md). Accepted design decisions and
-their history are recorded in
-[the per-robot decision log](docs/design/per-robot-design-decisions.md).
+conventions live in [AGENTS.md](AGENTS.md). Accepted architectural decisions
+are recorded under [docs/adr/](docs/adr/).
 
 Canonical native robot/scene XML lives at each top-level family root; root
 `catalog.py` curates five active models across three families (`lumo`,

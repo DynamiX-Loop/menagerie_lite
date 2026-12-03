@@ -28,3 +28,10 @@ they do not establish compatibility with downstream projects or hardware.
 
 The existing `menagerie_x_candidate` MJCF comment marker remains a persisted
 file-format identifier so existing managed candidates continue to load.
+
+## Follow-up
+
+On 2026-12-02, the legacy Python package and CLI (`src/`, `tests/`,
+`hatch_build.py`) were retired and `pyproject.toml` was updated to
+`package = false`. The canonical repository URL is
+`https://github.com/DynamiX-Loop/menagerie_lite`.
