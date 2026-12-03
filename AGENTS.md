@@ -11,7 +11,8 @@ pinned to MuJoCo `3.11.0` and Python `>=3.12` (managed via `uv`, with
 - [catalog.py](catalog.py) (`MODEL_MAP`, `PREVIEW_OVERRIDES`) is the canonical
   registry of the five maintained model/scene pairs across those three families.
 - Every family must remain self-contained and loadable when copied standalone
-  with its `assets/` directory (and, for `lumo/lumo.xml`, its sibling
+  with its mesh/asset directory (`meshes/` for `lumo/`, `assets/` for
+  `unitree_g1/` and `realsense_d435i/`, and, for `lumo/lumo.xml`, its sibling
   `foot_collisions.xml` and `neck_handle_collisions.xml`). Keep all XML `file`,
   `meshdir`, `texturedir`, and `assetdir` references relative and family-local;
   never use absolute paths or `..` traversal.
@@ -30,14 +31,20 @@ pinned to MuJoCo `3.11.0` and Python `>=3.12` (managed via `uv`, with
     [lumo/foot_collisions.xml](lumo/foot_collisions.xml) (`left_` / `right_`
     prefixes) and
     [lumo/neck_handle_collisions.xml](lumo/neck_handle_collisions.xml).
-- **Never make `lumo.xml` depend on `lumo_mjlab.xml`.**
-- **Never edit [lumo/lumo_mjlab.xml](lumo/lumo_mjlab.xml) by hand.** Regenerate
-  it from `lumo/lumo.xml` via
-  `uv run --locked --extra dev python scripts/build-lumo-mjlab.py` (using
-  [scripts/build-lumo-mjlab.py](scripts/build-lumo-mjlab.py), which inlines
-  `<attach>` collision geoms onto `{left,right}_ankle_roll_link` and
-  `torso_link`, removes `<asset><model .../>`, and strips `<option>`,
-  `<default>`, and `<actuator>`).
+- **Never make `lumo.xml` depend on `lumo_mjlab.xml` or `urdf/lumo.urdf`.**
+- **Never edit [lumo/lumo_mjlab.xml](lumo/lumo_mjlab.xml) or
+  [lumo/urdf/lumo.urdf](lumo/urdf/lumo.urdf) by hand.** Regenerate them from
+  `lumo/lumo.xml` via:
+  - `uv run --locked --extra dev python scripts/build-lumo-mjlab.py` (using
+    [scripts/build-lumo-mjlab.py](scripts/build-lumo-mjlab.py), which inlines
+    `<attach>` collision sub-models onto `{left,right}_ankle_roll_link` and
+    `torso_link`, removes `<asset><model .../>`, and strips `<option>`,
+    `<default>`, and `<actuator>`).
+  - `uv run --locked --extra dev python scripts/build-lumo-urdf.py` (using
+    [scripts/build-lumo-urdf.py](scripts/build-lumo-urdf.py), which derives
+    the 30-link, 29-revolute-joint URDF paired with `lumo_mjlab.xml`, reducing
+    the 39 capsule colliders to barrel-length cylinders and preserving velocity
+    limits from `lumo/provenance/29dof/astro_p2_29dof.urdf`).
 - Keep [lumo/lumo_with_hands.xml](lumo/lumo_with_hands.xml) synchronized with
   `lumo.xml` on non-hand colliders and symmetric `0.037 m` arm collision
   radii, while preserving its 14 Dex3-1 hand DoFs, silver visuals, and `fist`
@@ -67,14 +74,18 @@ report exact commands, observed counts/results, and any unexercised scope:
 
 ```bash
 uv run --locked --extra dev python scripts/build-lumo-mjlab.py --check
+uv run --locked --extra dev python scripts/build-lumo-urdf.py --check
 make all
 ```
 
 - `build-lumo-mjlab.py --check` enforces zero drift between `lumo/lumo.xml` and
   derived `lumo/lumo_mjlab.xml`.
+- `build-lumo-urdf.py --check` enforces zero drift between `lumo/lumo.xml` and
+  derived `lumo/urdf/lumo.urdf`.
 - `make all` runs `make check` (`test/model_dir_test.py`: layout, relative paths,
-  and maintained XML formatting, including `lumo_mjlab.xml`, plus
-  `scripts/build-lumo-mjlab.py --check`) and `make test`
+  and maintained XML formatting, including `lumo_mjlab.xml` and `urdf/lumo.urdf`,
+  plus `scripts/build-lumo-mjlab.py --check` and
+  `scripts/build-lumo-urdf.py --check`) and `make test`
   (`test/model_test.py`: loading, 0.1 s Halton stepping, standalone copyability,
   `mj_fullM` / body / geom parity, arm symmetry, and upstream hash verification).
 

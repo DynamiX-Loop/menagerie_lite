@@ -12,7 +12,7 @@ in Miscellaneous, without camera or IMU sensor definitions.
 
 Lumo has two cataloged model/scene pairs (`lumo/lumo.xml` + `lumo/scene.xml`,
 and `lumo/lumo_with_hands.xml` + `lumo/scene_with_hands.xml`) plus the derived
-unactuated standalone target `lumo/lumo_mjlab.xml`:
+unactuated standalone targets `lumo/lumo_mjlab.xml` and `lumo/urdf/lumo.urdf`:
 
 - `lumo/lumo.xml` is the self-contained source of truth: fused moving bodies
   (`torso_link`, `pelvis`, `{left,right}_wrist_yaw_link`), symmetric `0.037 m`
@@ -23,7 +23,10 @@ unactuated standalone target `lumo/lumo_mjlab.xml`:
 - `lumo/lumo_mjlab.xml` (`nq=36, nv=35, nu=0, nbody=31, ngeom=89`) is derived
   from `lumo/lumo.xml` via `scripts/build-lumo-mjlab.py` (inlining `<attach>`
   collision sub-models and stripping `<option>`, `<default>`, and `<actuator>`).
-  Never edit `lumo_mjlab.xml` by hand or make `lumo.xml` depend on it.
+  `lumo/urdf/lumo.urdf` (30 links, 29 revolute joints, unactuated, 39 capsules
+  reduced to barrel-length cylinders) is derived from `lumo/lumo.xml` via
+  `scripts/build-lumo-urdf.py` and paired 1:1 with `lumo_mjlab.xml`. Never edit
+  `lumo_mjlab.xml` or `urdf/lumo.urdf` by hand or make `lumo.xml` depend on them.
 - `lumo/lumo_with_hands.xml` retains the 14-DoF Dex3-1 hand variant, synchronized
   with `lumo.xml` on non-hand colliders and symmetric `0.037 m` arm radii.
 

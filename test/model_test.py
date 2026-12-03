@@ -91,12 +91,14 @@ class ModelTests(unittest.TestCase):
             with self.subTest(family=family), tempfile.TemporaryDirectory() as temporary:
                 bundle = Path(temporary) / family
                 bundle.mkdir()
-                # Only canonical runtime XML and assets: no legacy manifest,
+                # Only canonical runtime XML and mesh/asset directories: no legacy manifest,
                 # nested MJCF snapshots, other families, or application package.
-                shutil.copytree(ROOT / family / "assets", bundle / "assets")
-                # Some retained descriptions use a family-local relative mesh alias.
-                if (ROOT / family / "meshes").is_symlink():
-                    (bundle / "meshes").symlink_to("assets", target_is_directory=True)
+                for subdir in ("assets", "meshes"):
+                    src = ROOT / family / subdir
+                    if src.is_symlink():
+                        (bundle / subdir).symlink_to(src.readlink(), target_is_directory=True)
+                    elif src.is_dir():
+                        shutil.copytree(src, bundle / subdir)
                 runtime_paths = {entry[k] for entry in entries if entry["family"] == family
                                  for k in ("model", "scene")}
                 paths = set(runtime_paths)
@@ -729,7 +731,7 @@ class AstroP2VariantTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(vendor.read_bytes()).hexdigest(), record["source_urdf_sha256"])
         vendor_xml = ET.parse(vendor)
         for side, source in record["hands"].items():
-            path = ROOT / "lumo" / source["mesh"]
+            path = ROOT / "lumo/meshes" / Path(source["mesh"]).name
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), source["mesh_sha256"])
             original = vendor_xml.find(f"link[@name='{side}_hand_link']")
             original_inertial = original.find("inertial")
@@ -749,3 +751,209 @@ class AstroP2VariantTests(unittest.TestCase):
                                        expected_fromto, rtol=0, atol=1e-12)
         self.assertAlmostEqual(float(self.rubber.body_mass.sum()), 40.58255359, places=9)
         self.assertAlmostEqual(float(self.dex.body_mass.sum()), 41.69666115, places=9)
+
+
+class LumoUrdfTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.urdf_path = ROOT / "lumo/urdf/lumo.urdf"
+        cls.mjlab_path = ROOT / "lumo/lumo_mjlab.xml"
+        cls.base = mujoco.MjModel.from_xml_path(str(cls.mjlab_path))
+        cls.urdf_model = mujoco.MjModel.from_xml_path(str(cls.urdf_path))
+
+    @staticmethod
+    def _rpy_to_rotmat(rpy):
+        r, p, y = rpy
+        cr, sr = np.cos(r), np.sin(r)
+        cp, sp = np.cos(p), np.sin(p)
+        cy, sy = np.cos(y), np.sin(y)
+        rx = np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]])
+        ry = np.array([[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]])
+        rz = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]])
+        return rz @ ry @ rx
+
+    @staticmethod
+    def _quat_to_rotmat(quat):
+        mat = np.zeros(9)
+        mujoco.mju_quat2Mat(mat, np.asarray(quat, dtype=float))
+        return mat.reshape(3, 3)
+
+    def test_urdf_matches_generator_without_drift(self):
+        spec = importlib.util.spec_from_file_location("build_lumo_urdf", ROOT / "scripts/build-lumo-urdf.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(self.urdf_path.read_text(encoding="utf-8"), module.derive_lumo_urdf(ROOT / "lumo"))
+
+    def test_urdf_schema_geometry_inventory_and_provenance_velocities(self):
+        urdf = ET.parse(self.urdf_path).getroot()
+        prov = ET.parse(ROOT / "lumo/provenance/29dof/astro_p2_29dof.urdf").getroot()
+        prov_vel = {
+            j.get("name"): float(j.find("limit").get("velocity"))
+            for j in prov.findall("joint") if j.get("type") == "revolute"
+        }
+
+        links = urdf.findall("link")
+        joints = urdf.findall("joint")
+        self.assertEqual(len(links), 30)
+        self.assertEqual(len(joints), 29)
+        self.assertTrue(all(j.get("type") == "revolute" for j in joints))
+        for j in joints:
+            jname = j.get("name")
+            self.assertIn(jname, prov_vel)
+            self.assertAlmostEqual(float(j.find("limit").get("velocity")), prov_vel[jname], places=12)
+
+        visuals = [v for link in links for v in link.findall("visual")]
+        collisions = [c for link in links for c in link.findall("collision")]
+        self.assertEqual(len(visuals), 37)
+        self.assertEqual(len(collisions), 52)
+        self.assertTrue(all(v.find("geometry/mesh") is not None for v in visuals))
+
+        counts = {}
+        for col in collisions:
+            tag = col.find("geometry")[0].tag
+            counts[tag] = counts.get(tag, 0) + 1
+        self.assertEqual(counts, {"cylinder": 49, "box": 2, "sphere": 1})
+
+    def test_urdf_is_standalone_copyable_and_loads_in_mujoco(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            bundle = Path(temporary) / "lumo"
+            (bundle / "urdf").mkdir(parents=True)
+            shutil.copytree(ROOT / "lumo/meshes", bundle / "meshes")
+            shutil.copy2(self.urdf_path, bundle / "urdf/lumo.urdf")
+            model = mujoco.MjModel.from_xml_path(str(bundle / "urdf/lumo.urdf"))
+            self.assertEqual((model.nbody, model.njnt, model.nu, model.nmesh, model.ngeom),
+                             (31, 29, 0, 37, 89))
+
+    def test_urdf_matches_mjlab_kinematics_inertias_and_geoms(self):
+        base, urdf_m = self.base, self.urdf_model
+        self.assertEqual((urdf_m.nbody, urdf_m.njnt, urdf_m.nu, urdf_m.nmesh, urdf_m.ngeom),
+                         (31, 29, 0, 37, 89))
+        self.assertAlmostEqual(float(urdf_m.body_mass.sum()), 40.58255359, places=9)
+        self.assertAlmostEqual(float(urdf_m.body_mass.sum()), float(base.body_mass.sum()), places=12)
+
+        # Body tree, masses, and inertia tensors in link frames.
+        for i in range(1, base.nbody):
+            b_base = base.body(i)
+            b_urdf = urdf_m.body(b_base.name)
+            p_base = base.body(int(base.body_parentid[i])).name
+            p_urdf = urdf_m.body(int(urdf_m.body_parentid[b_urdf.id])).name
+            self.assertEqual(p_urdf, p_base)
+            self.assertAlmostEqual(float(b_urdf.mass[0]), float(b_base.mass[0]), places=12)
+            np.testing.assert_allclose(b_urdf.ipos, b_base.ipos, rtol=0, atol=1e-10, err_msg=b_base.name)
+            r_base = self._quat_to_rotmat(b_base.iquat)
+            r_urdf = self._quat_to_rotmat(b_urdf.iquat)
+            i_base = r_base @ np.diag(b_base.inertia) @ r_base.T
+            i_urdf = r_urdf @ np.diag(b_urdf.inertia) @ r_urdf.T
+            np.testing.assert_allclose(i_urdf, i_base, rtol=0, atol=1e-10, err_msg=b_base.name)
+
+        # 29 hinge joints match in order, axis, range, and effort.
+        base_joints = [base.joint(i) for i in range(base.njnt) if base.jnt_type[i] != mujoco.mjtJoint.mjJNT_FREE]
+        urdf_joints = [urdf_m.joint(i) for i in range(urdf_m.njnt)]
+        self.assertEqual([j.name for j in urdf_joints], [j.name for j in base_joints])
+        for jb, ju in zip(base_joints, urdf_joints):
+            np.testing.assert_allclose(ju.axis, jb.axis, rtol=0, atol=1e-12, err_msg=jb.name)
+            np.testing.assert_allclose(ju.range, jb.range, rtol=0, atol=1e-12, err_msg=jb.name)
+            np.testing.assert_allclose(urdf_m.jnt_actfrcrange[ju.id], base.jnt_actfrcrange[jb.id],
+                                       rtol=0, atol=1e-12, err_msg=jb.name)
+
+        # FK parity at qpos0 and at a representative non-zero pose, plus zero self-collisions at qpos0.
+        test_angles = {
+            "left_hip_pitch_joint": -0.35, "left_hip_roll_joint": 0.12, "left_hip_yaw_joint": 0.25,
+            "left_knee_joint": 0.65, "left_ankle_pitch_joint": -0.3, "left_ankle_roll_joint": 0.08,
+            "right_hip_pitch_joint": -0.25, "right_hip_roll_joint": -0.1, "right_hip_yaw_joint": -0.2,
+            "right_knee_joint": 0.55, "right_ankle_pitch_joint": -0.25, "right_ankle_roll_joint": -0.06,
+            "waist_yaw_joint": 0.3, "waist_pitch_joint": 0.1, "waist_roll_joint": -0.08,
+            "left_shoulder_pitch_joint": 0.4, "left_shoulder_roll_joint": 0.35, "left_shoulder_yaw_joint": -0.3,
+            "left_elbow_joint": 0.5, "left_wrist_roll_joint": 0.4, "left_wrist_pitch_joint": -0.2,
+            "left_wrist_yaw_joint": 0.15,
+            "right_shoulder_pitch_joint": -0.3, "right_shoulder_roll_joint": -0.35, "right_shoulder_yaw_joint": 0.25,
+            "right_elbow_joint": 0.6, "right_wrist_roll_joint": -0.4, "right_wrist_pitch_joint": 0.2,
+            "right_wrist_yaw_joint": -0.15,
+        }
+        for use_pose in (False, True):
+            d_base, d_urdf = mujoco.MjData(base), mujoco.MjData(urdf_m)
+            if use_pose:
+                for jname, val in test_angles.items():
+                    d_base.qpos[base.joint(jname).qposadr[0]] = val
+                    d_urdf.qpos[urdf_m.joint(jname).qposadr[0]] = val
+            mujoco.mj_forward(base, d_base)
+            mujoco.mj_forward(urdf_m, d_urdf)
+            if not use_pose:
+                self.assertEqual(d_urdf.ncon, 0)
+            for i in range(1, base.nbody):
+                b_base = base.body(i)
+                b_urdf = urdf_m.body(b_base.name)
+                np.testing.assert_allclose(d_urdf.xpos[b_urdf.id], d_base.xpos[b_base.id],
+                                           rtol=0, atol=1e-10, err_msg=b_base.name)
+                r_base = d_base.xmat[b_base.id].reshape(3, 3)
+                r_urdf = d_urdf.xmat[b_urdf.id].reshape(3, 3)
+                np.testing.assert_allclose(r_urdf, r_base, rtol=0, atol=1e-10, err_msg=b_base.name)
+
+        # Compare every visual and collision geom in URDF XML + compiled MuJoCo state against lumo_mjlab.xml.
+        mj_root = ET.parse(self.mjlab_path).getroot()
+        urdf_root = ET.parse(self.urdf_path).getroot()
+        urdf_links = {el.get("name"): el for el in urdf_root.findall("link")}
+        mj_meshes = {m.get("name"): f"../meshes/{m.get('file')}" for m in mj_root.findall("asset/mesh")}
+
+        d_base, d_urdf = mujoco.MjData(base), mujoco.MjData(urdf_m)
+        mujoco.mj_forward(base, d_base)
+        mujoco.mj_forward(urdf_m, d_urdf)
+
+        for mj_body in mj_root.iter("body"):
+            bname = mj_body.get("name")
+            link = urdf_links[bname]
+            mj_vis = [g for g in mj_body.findall("geom") if g.get("contype") == "0" and g.get("conaffinity") == "0"]
+            mj_col = [g for g in mj_body.findall("geom") if not (g.get("contype") == "0" and g.get("conaffinity") == "0")]
+            urdf_vis = {v.get("name"): v for v in link.findall("visual")}
+            urdf_col = {c.get("name"): c for c in link.findall("collision")}
+            self.assertEqual(set(urdf_vis), {g.get("name") for g in mj_vis})
+            self.assertEqual(set(urdf_col), {g.get("name") for g in mj_col})
+
+            for g in mj_vis:
+                gname = g.get("name")
+                v = urdf_vis[gname]
+                self.assertEqual(v.find("geometry/mesh").get("filename"), mj_meshes[g.get("mesh")])
+                pos = np.fromstring(g.get("pos", "0 0 0"), sep=" ")
+                v_xyz = np.fromstring(v.find("origin").get("xyz"), sep=" ")
+                np.testing.assert_allclose(v_xyz, pos, rtol=0, atol=1e-9, err_msg=gname)
+                r_mj = self._quat_to_rotmat(np.fromstring(g.get("quat", "1 0 0 0"), sep=" "))
+                r_ur = self._rpy_to_rotmat(np.fromstring(v.find("origin").get("rpy"), sep=" "))
+                np.testing.assert_allclose(r_ur, r_mj, rtol=0, atol=1e-6, err_msg=gname)
+
+            for g in mj_col:
+                gname = g.get("name")
+                c = urdf_col[gname]
+                g_base = base.geom(gname)
+                g_urdf = urdf_m.geom(gname)
+                gtype = g.get("type", "sphere")
+                geom_el = c.find("geometry")[0]
+                c_xyz = np.fromstring(c.find("origin").get("xyz"), sep=" ")
+                r_ur_local = self._rpy_to_rotmat(np.fromstring(c.find("origin").get("rpy"), sep=" "))
+
+                np.testing.assert_allclose(d_urdf.geom_xpos[g_urdf.id], d_base.geom_xpos[g_base.id],
+                                           rtol=0, atol=1e-9, err_msg=gname)
+                if gtype == "capsule":
+                    self.assertEqual(geom_el.tag, "cylinder")
+                    self.assertEqual(int(g_urdf.type[0]), mujoco.mjtGeom.mjGEOM_CYLINDER)
+                    p = np.fromstring(g.get("fromto"), sep=" ")
+                    p1, p2 = p[:3], p[3:]
+                    seg_len = float(np.linalg.norm(p2 - p1))
+                    r = float(g.get("size"))
+                    self.assertAlmostEqual(float(geom_el.get("radius")), r, places=9)
+                    self.assertAlmostEqual(float(geom_el.get("length")), seg_len, places=9)
+                    np.testing.assert_allclose(c_xyz, 0.5 * (p1 + p2), rtol=0, atol=1e-9, err_msg=gname)
+                    u_expected = (p2 - p1) / seg_len
+                    self.assertAlmostEqual(abs(float(r_ur_local[:, 2] @ u_expected)), 1.0, places=9, msg=gname)
+                    z_base = d_base.geom_xmat[g_base.id].reshape(3, 3)[:, 2]
+                    z_urdf = d_urdf.geom_xmat[g_urdf.id].reshape(3, 3)[:, 2]
+                    self.assertAlmostEqual(abs(float(z_base @ z_urdf)), 1.0, places=9, msg=gname)
+                    np.testing.assert_allclose(g_urdf.size[:2], g_base.size[:2], rtol=0, atol=1e-9, err_msg=gname)
+                else:
+                    self.assertEqual(geom_el.tag, gtype)
+                    np.testing.assert_allclose(g_urdf.size, g_base.size, rtol=0, atol=1e-9, err_msg=gname)
+                    pos = np.fromstring(g.get("pos", "0 0 0"), sep=" ")
+                    np.testing.assert_allclose(c_xyz, pos, rtol=0, atol=1e-9, err_msg=gname)
+                    r_mj_local = self._quat_to_rotmat(np.fromstring(g.get("quat", "1 0 0 0"), sep=" "))
+                    np.testing.assert_allclose(r_ur_local, r_mj_local, rtol=0, atol=1e-6, err_msg=gname)
+                    np.testing.assert_allclose(d_urdf.geom_xmat[g_urdf.id], d_base.geom_xmat[g_base.id],
+                                               rtol=0, atol=1e-6, err_msg=gname)

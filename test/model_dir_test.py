@@ -45,7 +45,12 @@ class ModelDirectoryTests(unittest.TestCase):
         for family in FAMILIES:
             for name in ("README.md", "CHANGELOG.md", "LICENSING.md", "scene.xml"):
                 self.assertTrue((ROOT / family / name).is_file(), f"{family}/{name}")
-            self.assertTrue((ROOT / family / "assets").is_dir())
+            if family == "lumo":
+                self.assertTrue((ROOT / "lumo/meshes").is_dir())
+                self.assertFalse((ROOT / "lumo/meshes").is_symlink())
+                self.assertFalse((ROOT / "lumo/assets").exists())
+            else:
+                self.assertTrue((ROOT / family / "assets").is_dir())
         for entry in entries:
             for kind in ("model", "scene"):
                 self.assertEqual(entry[kind].parent, ROOT / entry["family"])
@@ -75,7 +80,7 @@ class ModelDirectoryTests(unittest.TestCase):
                             if not name.startswith("realsense_d435i/")))
 
     def test_maintained_xml_style(self):
-        paths = {ROOT / "lumo/lumo_mjlab.xml"}
+        paths = {ROOT / "lumo/lumo_mjlab.xml", ROOT / "lumo/urdf/lumo.urdf"}
         for entry in model_entries():
             pending = [entry["model"], entry["scene"]]
             while pending:
@@ -93,3 +98,22 @@ class ModelDirectoryTests(unittest.TestCase):
             with self.subTest(path=str(path.relative_to(ROOT))):
                 text = path.read_text(encoding="utf-8")
                 self.assertEqual(text, format_xml(text))
+
+    def test_lumo_urdf_relative_assets(self):
+        lumo_dir = ROOT / "lumo"
+        urdf_path = lumo_dir / "urdf/lumo.urdf"
+        urdf = ET.parse(urdf_path).getroot()
+        lumo_root = lumo_dir.resolve()
+        meshes_root = (lumo_dir / "meshes").resolve()
+        for node in urdf.iter():
+            for attribute in ("filename", "meshdir"):
+                value = node.get(attribute)
+                if value is None:
+                    continue
+                rel = Path(value)
+                self.assertFalse(rel.is_absolute(), value)
+                resolved = (urdf_path.parent / rel).resolve()
+                self.assertTrue(resolved.is_relative_to(lumo_root), value)
+                if attribute == "filename":
+                    self.assertTrue(resolved.is_relative_to(meshes_root), value)
+                    self.assertTrue(resolved.is_file(), str(resolved))

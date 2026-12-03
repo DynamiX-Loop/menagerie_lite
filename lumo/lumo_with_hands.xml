@@ -1,7 +1,7 @@
 <mujoco model="lumo_with_hands">
   <!-- SPDX-License-Identifier: Apache-2.0 AND BSD-3-Clause -->
   <!-- Maintained native model. Original URDF conversion and later refinements are retained under provenance/dex3_1. -->
-  <compiler angle="radian" inertiafromgeom="false" fusestatic="false" discardvisual="false" meshdir="assets"/>
+  <compiler angle="radian" inertiafromgeom="false" fusestatic="false" discardvisual="false" meshdir="meshes"/>
   <asset>
     <mesh name="pelvis" content_type="model/stl" file="pelvis.stl"/>
     <mesh name="left_hip_pitch_link" content_type="model/stl" file="left_hip_pitch_link.stl"/>

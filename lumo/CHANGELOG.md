@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-03
+
+- Standardize Lumo meshes on a real `meshes/` directory (moving `assets/` to `meshes/`, removing the `meshes -> assets` symlink, and updating `lumo.xml` and `lumo_with_hands.xml` to `meshdir="meshes"`).
+- Derive `urdf/lumo.urdf` from `lumo.xml` via `scripts/build-lumo-urdf.py`, paired 1:1 with `lumo_mjlab.xml` (30 links, 29 revolute joints, unactuated, `40.58255359 kg`, 37 visual meshes, 52 collision primitives with the 39 capsules reduced to barrel-length cylinders, and velocity limits from `provenance/29dof/astro_p2_29dof.urdf`).
+
 ## 2026-12-02
 
 - Make `lumo.xml` the self-contained source of truth (no longer attaching `lumo_mjlab.xml`), assembling `foot_collisions.xml` and `neck_handle_collisions.xml` via `<attach>`, fusing fixed intermediate/leaf bodies into moving joint-owning parents (`torso_link` ← `waist_roll_link` + `torso_link` + `head_link` + `lidar_link` + `imu_1_link`, `pelvis` ← `imu_2_link`, `{left,right}_wrist_yaw_link` ← `{left,right}_hand_link`, preserving total mass `40.58255359 kg`), and retaining the 29 position servos.

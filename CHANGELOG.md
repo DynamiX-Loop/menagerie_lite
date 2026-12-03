@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-03
+
+- Standardize `lumo/` meshes on a real `lumo/meshes/` directory and remove
+  `lumo/assets/`, updating `lumo/lumo.xml` and `lumo/lumo_with_hands.xml` to
+  `meshdir="meshes"`.
+- Derive `lumo/urdf/lumo.urdf` from `lumo/lumo.xml` via `scripts/build-lumo-urdf.py`,
+  paired 1:1 with `lumo/lumo_mjlab.xml` (30 links, 29 revolute joints,
+  unactuated, 39 capsules reduced to barrel-length cylinders, velocity limits
+  from `lumo/provenance/29dof/astro_p2_29dof.urdf`), and wire `--check` and
+  parity tests into `Makefile`, `test/model_dir_test.py`, and
+  `test/model_test.py`.
+
 ## 2026-12-02
 
 - Retire archived legacy families (`astro_p1/`, `atom_p3/`, `soma23/`) and
